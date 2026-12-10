@@ -23,3 +23,7 @@ subdir('src/korin-bar')
 subdir('src/korin-wallpaper')
 
 install_subdir('data/themes', install_dir : korin_datadir)
+
+libnm = dependency('libnm')
+subdir('src/korin-setup')
+install_subdir('data/setup', install_dir : korin_datadir)

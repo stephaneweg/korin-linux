@@ -10,7 +10,8 @@ need_root "$@"
 # Paquets, par famille (noms vérifiés dans Trixie le 10/12/2026).
 PKGS=(
     # Base
-    systemd-sysv udev dbus dbus-user-session sudo locales tzdata keyboard-configuration
+    systemd-sysv udev dbus dbus-user-session libpam-systemd polkitd systemd-timesyncd
+    sudo locales tzdata keyboard-configuration xkb-data
     console-setup ca-certificates less nano bash-completion man-db
     # Disques et premier démarrage (agrandissement de la partition)
     e2fsprogs dosfstools exfatprogs fdisk cloud-guest-utils zram-tools

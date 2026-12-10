@@ -1,3 +1,4 @@
-/* Couleurs de Korin pour les applications GTK4 : celles du thème Givre.
- * (Réglages changera cette ligne quand on choisira un autre thème.) */
+/* Couleurs et fenêtres de Korin pour les applications GTK4 : thème Givre.
+ * (Réglages changera la première ligne quand on choisira un autre thème.) */
 @import url("file:///usr/share/korin/themes/givre.css");
+@import url("file:///usr/share/korin/themes/windows.css");

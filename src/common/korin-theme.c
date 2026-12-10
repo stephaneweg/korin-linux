@@ -68,6 +68,7 @@ korin_theme_apply_css (const KorinTheme *theme)
 
     /* La feuille du thème définit les couleurs, base.css s'en sert : thème d'abord. */
     load_css (file);
+    load_css ("windows.css");
     load_css ("base.css");
     g_object_set (gtk_settings_get_default (), "gtk-application-prefer-dark-theme", theme->dark, NULL);
 }

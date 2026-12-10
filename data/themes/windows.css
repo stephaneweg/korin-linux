@@ -1,0 +1,112 @@
+/* Fenêtres au style « plat » de Korin (docs/DESIGN-ELEGANT.md de Korin OS, § 10) pour les
+ * applications GTK : barre de titre de 28 px, titre gras centré, boutons 24 × 20 au rayon 5,
+ * « fermer » rouge au survol, coins de 8 px, liseré TJ_OUTLINE et ombre douce.
+ * Les couleurs viennent de la feuille du thème (@korin_*), chargée avant celle-ci. */
+
+window.csd,
+window.csd > .titlebar {
+    border-radius: 8px 8px 0 0;
+}
+
+window.csd {
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px alpha(black, 0.24), 0 3px 9px 1px alpha(black, 0.18);
+    margin: 10px;
+}
+
+window.csd:backdrop {
+    box-shadow: 0 0 0 1px alpha(black, 0.12), 0 2px 6px alpha(black, 0.10);
+}
+
+window.maximized,
+window.fullscreen,
+window.tiled {
+    border-radius: 0;
+}
+
+/* Barre de titre. */
+headerbar,
+window > .titlebar {
+    min-height: 28px;
+    padding: 0 6px;
+    background: @korin_title_active;
+    border-bottom: 1px solid @korin_line;
+    box-shadow: inset 0 1px @korin_title_gloss;
+    color: @korin_text1;
+}
+
+headerbar:backdrop,
+window > .titlebar:backdrop {
+    background: @korin_title_inactive;
+    color: @korin_text3;
+}
+
+headerbar .title,
+headerbar > windowhandle > box > .title,
+.titlebar .title {
+    font-family: "DejaVu Sans";
+    font-weight: bold;
+    font-size: 13px;
+}
+
+headerbar .subtitle {
+    font-size: 11px;
+    color: @korin_text2;
+}
+
+/* Boutons de la fenêtre : réduire, agrandir, fermer. */
+windowcontrols {
+    margin: 0;
+}
+
+windowcontrols > button,
+headerbar button.titlebutton {
+    min-width: 24px;
+    min-height: 20px;
+    padding: 0;
+    margin: 0 1px;
+    border: none;
+    border-radius: 5px;
+    background: none;
+    box-shadow: none;
+    color: @korin_text2;
+}
+
+windowcontrols > button > image {
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    -gtk-icon-size: 14px;
+}
+
+windowcontrols > button:hover,
+headerbar button.titlebutton:hover {
+    background: @korin_hover;
+    color: @korin_text1;
+}
+
+windowcontrols > button:active {
+    background: shade(@korin_hover, 0.9);
+}
+
+windowcontrols > button.close:hover,
+headerbar button.titlebutton.close:hover {
+    background: @korin_danger;
+    color: white;
+}
+
+windowcontrols > button.close:active {
+    background: shade(@korin_danger, 0.88);
+    color: white;
+}
+
+windowcontrols > button:backdrop,
+headerbar button.titlebutton:backdrop {
+    color: @korin_text3;
+}
+
+/* Contenu : fond TJ_FACE. */
+window.background {
+    background-color: @korin_face;
+    color: @korin_text1;
+}

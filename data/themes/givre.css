@@ -17,6 +17,11 @@
 /* Barre de menus en verre : la teinte de TJ_BAR, un peu plus couvrante sans flou. */
 @define-color korin_bar rgba(247, 248, 250, 0.78);
 @define-color korin_menu_open #DCE8FB;
+/* Fenêtres (§ 10) : barre de titre active / inactive, survol des boutons, reflet (aucun en clair). */
+@define-color korin_title_active #E9EDF2;
+@define-color korin_title_inactive #F5F6F8;
+@define-color korin_hover #EBEEF2;
+@define-color korin_title_gloss transparent;
 
 /* Couleurs nommées des applications GTK4 et libadwaita. */
 @define-color accent_bg_color #2F74E0;

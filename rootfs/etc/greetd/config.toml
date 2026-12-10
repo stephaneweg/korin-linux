@@ -1,14 +1,10 @@
-# greetd : étape 1, ouverture automatique de la session de « korin » au démarrage.
-# Après la fermeture de session, l'invite texte agreety (l'écran de connexion
-# Korin en GTK4 la remplacera).
+# greetd au premier démarrage : l'assistant korin-setup, en root, dans sa propre
+# session Wayfire (/usr/lib/korin/setup-session). L'assistant remplace ce fichier
+# par la configuration finale (/usr/lib/korin/setup-apply) avant de redémarrer.
 
 [terminal]
 vt = 7
 
 [default_session]
-command = "agreety --cmd korin-session"
-user = "_greetd"
-
-[initial_session]
-command = "korin-session"
-user = "korin"
+command = "/usr/lib/korin/setup-session"
+user = "root"

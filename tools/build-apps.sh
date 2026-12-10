@@ -7,13 +7,17 @@
 need_root "$@"
 
 DEVROOT="$BUILD/devroot"
-DEVPKGS="build-essential,meson,ninja-build,pkg-config,libgtk-4-dev,libgtk4-layer-shell-dev,libwayland-dev,libwayland-bin,wayland-protocols"
+DEVPKGS="build-essential,meson,ninja-build,pkg-config,libgtk-4-dev,libgtk4-layer-shell-dev,libwayland-dev,libwayland-bin,wayland-protocols,libnm-dev"
 
 if [ ! -x "$DEVROOT/usr/bin/meson" ]; then
     rm -rf "$DEVROOT"
     mmdebstrap --architectures=arm64 --variant=apt \
         --keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
         --include="$DEVPKGS" "$SUITE" "$DEVROOT" "$MIRROR"
+else
+    # Un devroot plus ancien : on lui ajoute ce qui manque à la liste.
+    cp /etc/resolv.conf "$DEVROOT/etc/resolv.conf"
+    chroot "$DEVROOT" sh -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $(echo "$DEVPKGS" | tr , ' ')" >/dev/null
 fi
 
 # Les sources, copiées (le dépôt est sur NTFS) ; la construction reste dans le chroot.

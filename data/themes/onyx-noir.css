@@ -16,6 +16,10 @@
 @define-color korin_warning #F1B33B;
 @define-color korin_bar rgba(21, 23, 27, 0.78);
 @define-color korin_menu_open #2C3038;
+@define-color korin_title_active #1F2228;
+@define-color korin_title_inactive #15171B;
+@define-color korin_hover #2C3038;
+@define-color korin_title_gloss rgba(255, 255, 255, 0.06);
 
 @define-color accent_bg_color #3D86DA;
 @define-color accent_color #7DB4F2;

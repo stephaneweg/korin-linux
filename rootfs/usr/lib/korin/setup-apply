@@ -1,0 +1,162 @@
+#!/bin/bash
+# setup-apply ANSWERS.ini : applique les choix de l'assistant de premier démarrage
+# (korin-setup). Le mot de passe arrive sur l'entrée standard (une ligne).
+# Sortie : « @@ <pourcentage> <texte> » pour l'avancement, le reste pour le journal.
+#
+# Rejouable : un utilisateur déjà créé, une langue déjà prête… ne gênent pas. greetd ne
+# passe à la configuration finale qu'à la toute fin : une coupure en route ramène l'assistant.
+#
+# KORIN_SETUP_DRYRUN=1 : n'écrit rien, montre seulement ce qui serait fait.
+set -u
+answers="$1"
+IFS= read -r PASSWORD || true
+
+dry=0
+case "${KORIN_SETUP_DRYRUN:-0}" in ""|0) ;; *) dry=1 ;; esac
+
+step() { echo "@@ $1 $2"; }
+run() {
+    if [ "$dry" = 1 ]; then echo "[à blanc] $*"; return 0; fi
+    "$@"
+}
+# write FICHIER : écrit l'entrée standard dans le fichier (ou la montre, à blanc).
+write() {
+    if [ "$dry" = 1 ]; then echo "[à blanc] écrire $1 :"; sed 's/^/    /'; return 0; fi
+    mkdir -p "$(dirname "$1")"
+    cat > "$1"
+}
+
+get() {
+    sed -n "s/^$1=//p" "$answers" | head -1
+}
+country="$(get country)"
+locale="$(get locale)"
+timezone="$(get timezone)"
+layout="$(get layout)"
+variant="$(get variant)"
+fullname="$(get fullname)"
+login="$(get login)"
+autologin="$(get autologin)"
+packages="$(get packages)"
+
+[ -n "$login" ] && [ -n "$PASSWORD" ] || { echo "réponses incomplètes"; exit 1; }
+
+# --- Langue -----------------------------------------------------------------
+step 5 "Langue : $locale"
+# Décommente « # fr_BE.UTF-8 UTF-8 » dans /etc/locale.gen, ou ajoute la ligne.
+# (Le « . » du nom reste un joker de l'expression : sans conséquence dans locale.gen.)
+lre="$locale"
+if [ "$dry" = 1 ]; then
+    echo "[à blanc] activer $locale dans /etc/locale.gen"
+elif grep -q "^# *$lre " /etc/locale.gen; then
+    sed -i "s/^# *\($lre \)/\1/" /etc/locale.gen
+elif ! grep -q "^$lre " /etc/locale.gen; then
+    echo "$locale UTF-8" >> /etc/locale.gen
+fi
+run locale-gen
+run update-locale LANG="$locale"
+
+# --- Fuseau horaire ---------------------------------------------------------
+step 12 "Fuseau horaire : $timezone"
+if [ -f "/usr/share/zoneinfo/$timezone" ]; then
+    run ln -sf "/usr/share/zoneinfo/$timezone" /etc/localtime
+    echo "$timezone" | write /etc/timezone
+fi
+
+# --- Clavier : /etc/default/keyboard est la référence (console, et la session Korin) --
+step 16 "Clavier : $layout${variant:+ ($variant)}"
+write /etc/default/keyboard <<EOF
+# Clavier, réglé par l'assistant de premier démarrage.
+XKBMODEL="pc105"
+XKBLAYOUT="$layout"
+XKBVARIANT="$variant"
+XKBOPTIONS=""
+BACKSPACE="guess"
+EOF
+run setupcon --save-only 2>/dev/null || true
+
+# --- Pays du Wi-Fi (canaux permis), au démarrage suivant aussi ---------------
+step 20 "Pays du Wi-Fi : $country"
+cmdline=/boot/firmware/cmdline.txt
+if [ -n "$country" ] && [ -f "$cmdline" ]; then
+    new="$(sed -e 's/ *cfg80211\.ieee80211_regdom=[A-Z]*//' "$cmdline" | tr -d '\n') cfg80211.ieee80211_regdom=$country"
+    echo "$new" | write "$cmdline"
+fi
+
+# --- Le compte ------------------------------------------------------------------
+step 25 "Compte : $login"
+if ! id "$login" >/dev/null 2>&1; then
+    run useradd --create-home --shell /bin/bash --comment "$fullname" "$login" || { echo "useradd a échoué"; exit 1; }
+fi
+for g in sudo video render audio input netdev bluetooth plugdev gpio i2c spi dialout lpadmin; do
+    getent group "$g" >/dev/null && run usermod -aG "$g" "$login"
+done
+if [ "$dry" = 1 ]; then
+    echo "[à blanc] chpasswd ($login, mot de passe non montré)"
+else
+    printf '%s:%s\n' "$login" "$PASSWORD" | chpasswd || { echo "chpasswd a échoué"; exit 1; }
+fi
+unset PASSWORD
+
+# --- Logiciels (un échec n'empêche pas de finir : ils s'installeront plus tard) ---
+if [ -n "$packages" ]; then
+    step 30 "Mise à l'heure (nécessaire pour les dépôts)…"
+    run timedatectl set-ntp true
+    if [ "$dry" = 0 ]; then
+        for i in $(seq 1 45); do
+            [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && break
+            sleep 1
+        done
+    fi
+    step 35 "Lecture des dépôts Debian…"
+    if run apt-get update -q; then
+        step 40 "Installation des logiciels…"
+        export DEBIAN_FRONTEND=noninteractive
+        if [ "$dry" = 1 ]; then
+            echo "[à blanc] apt-get install -y $packages"
+        else
+            # APT::Status-Fd=3 : « pmstatus:paquet:pourcentage:texte » sur le descripteur 3.
+            { apt-get install -y -q -o APT::Status-Fd=3 $packages 3>&1 1>&4 2>&4 |
+                while IFS=: read -r kind pkg pct desc; do
+                    case "$kind" in
+                        pmstatus|dlstatus)
+                            p=${pct%%.*}; [ -n "$p" ] || p=0
+                            echo "@@ $((40 + p * 55 / 100)) $desc"
+                            ;;
+                    esac
+                done
+              [ "${PIPESTATUS[0]}" = 0 ] || echo "Certains logiciels n'ont pas pu être installés : vous pourrez les ajouter plus tard."
+            } 4>&1
+        fi
+    else
+        echo "Les dépôts sont injoignables (pas de réseau ?) : les logiciels s'installeront plus tard."
+    fi
+fi
+
+# --- Ouverture de session : greetd passe à la configuration finale, en dernier ---
+step 96 "Ouverture de session"
+if [ "$autologin" = true ]; then
+    initial="
+[initial_session]
+command = \"korin-session\"
+user = \"$login\"
+"
+else
+    initial=""
+fi
+write /etc/greetd/config.toml <<EOF
+# greetd : configuré par l'assistant de premier démarrage.
+# Après la fermeture de session : l'invite texte agreety (l'écran de connexion
+# Korin en GTK4 la remplacera).
+
+[terminal]
+vt = 7
+
+[default_session]
+command = "agreety --cmd korin-session"
+user = "_greetd"
+$initial
+EOF
+
+[ "$dry" = 1 ] || rm -f "$answers"
+step 100 "Terminé"

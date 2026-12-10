@@ -11,7 +11,14 @@ export GDK_BACKEND=wayland,x11
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}/korin"
 mkdir -p "$config"
-[ -f "$config/wayfire.ini" ] || cp /etc/korin/wayfire.ini "$config/wayfire.ini"
+if [ ! -f "$config/wayfire.ini" ]; then
+    # La disposition du clavier vient de /etc/default/keyboard (réglée par l'assistant).
+    XKBLAYOUT=us XKBVARIANT=
+    [ -f /etc/default/keyboard ] && . /etc/default/keyboard
+    sed -e "s/^xkb_layout = .*/xkb_layout = $XKBLAYOUT/" \
+        -e "s/^xkb_variant = .*/xkb_variant = $XKBVARIANT/" \
+        /etc/korin/wayfire.ini > "$config/wayfire.ini"
+fi
 
 # Les services de l'utilisateur (PipeWire, portails) voient l'affichage Wayland
 # une fois Wayfire lancé : on leur passe l'environnement.

@@ -69,3 +69,93 @@ popover.korin-menu modelbutton:hover {
     background-color: @korin_accent;
     color: white;
 }
+
+/* ---- Assistant de premier démarrage (korin-setup) ---- */
+
+.setup-side {
+    background-color: @korin_sunken;
+    border-right: 1px solid @korin_line;
+    min-width: 190px;
+    padding: 20px 12px;
+}
+
+.setup-brand {
+    font-weight: bold;
+    font-size: 15px;
+    color: @korin_text1;
+    margin: 0 8px 18px 8px;
+}
+
+.setup-step {
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: @korin_text3;
+}
+
+.setup-step.done {
+    color: @korin_text2;
+}
+
+.setup-step.current {
+    background-color: @korin_accent;
+    color: white;
+    font-weight: bold;
+}
+
+.setup-main {
+    padding: 24px 28px 18px 28px;
+}
+
+.setup-title {
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.setup-logo {
+    font-size: 64px;
+    color: @korin_accent;
+}
+
+.setup-welcome {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.setup-field {
+    color: @korin_text2;
+}
+
+.setup-list {
+    background-color: @korin_surface;
+    border: 1px solid @korin_line;
+    border-radius: 8px;
+}
+
+.setup-row-title {
+    font-weight: bold;
+}
+
+.setup-row-sub {
+    color: @korin_text2;
+    font-size: 12px;
+}
+
+.setup-signal {
+    font-family: "DejaVu Sans Mono";
+    color: @korin_accent;
+}
+
+.setup-error {
+    color: @korin_danger;
+}
+
+.setup-summary {
+    background-color: @korin_surface;
+    border: 1px solid @korin_line;
+    border-radius: 8px;
+    padding: 12px 16px;
+}
+
+.setup-buttons {
+    margin-top: 12px;
+}
