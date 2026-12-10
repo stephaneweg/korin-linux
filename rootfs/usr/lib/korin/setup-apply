@@ -109,14 +109,16 @@ if [ -n "$packages" ]; then
         done
     fi
     step 35 "Lecture des dépôts Debian…"
-    if run apt-get update -q; then
+    # apt-daily peut tenir le verrou au premier démarrage : on attend au lieu d'échouer.
+    APT_WAIT="-o DPkg::Lock::Timeout=300"
+    if run apt-get $APT_WAIT update -q; then
         step 40 "Installation des logiciels…"
         export DEBIAN_FRONTEND=noninteractive
         if [ "$dry" = 1 ]; then
             echo "[à blanc] apt-get install -y $packages"
         else
             # APT::Status-Fd=3 : « pmstatus:paquet:pourcentage:texte » sur le descripteur 3.
-            { apt-get install -y -q -o APT::Status-Fd=3 $packages 3>&1 1>&4 2>&4 |
+            { apt-get $APT_WAIT install -y -q -o APT::Status-Fd=3 $packages 3>&1 1>&4 2>&4 |
                 while IFS=: read -r kind pkg pct desc; do
                     case "$kind" in
                         pmstatus|dlstatus)
