@@ -15,7 +15,8 @@ sed -e "s|^wallpaper = .*|wallpaper = $prefix/bin/korin-wallpaper|" \
     -e "s|^setup = .*|setup = $prefix/bin/korin-setup|" \
     -e "s|^xkb_layout = .*|xkb_layout = us|" \
     "$REPO/rootfs/etc/korin/setup-wayfire.ini" > "$conf"
-printf '\n[output:WL-1]\nmode = 1280x720\n' >> "$conf"
+# (KORIN_SETUP_MODE=640x480 : l'écran du PocketTerm35)
+printf '\n[output:WL-1]\nmode = %s\n' "${KORIN_SETUP_MODE:-1280x720}" >> "$conf"
 
 export WLR_BACKENDS=wayland KORIN_SETUP_DRYRUN=1
 export KORIN_SETUP_APPLY="$REPO/rootfs/usr/lib/korin/setup-apply"

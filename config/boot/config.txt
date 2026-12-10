@@ -22,3 +22,8 @@ enable_uart=1
 #dtparam=i2c_arm=on
 #dtparam=spi=on
 #dtoverlay=hifiberry-dacplus
+
+# PocketTerm35 de Waveshare : l'écran tactile GT911, sur l'I2C 1 en 0x14,
+# interruption sur le GPIO 4 (pilote goodix). Sans PocketTerm, le pilote ne trouve
+# rien et s'arrête ; à commenter si un HAT utilise les GPIO 4 ou 17.
+dtoverlay=goodix,interrupt=4

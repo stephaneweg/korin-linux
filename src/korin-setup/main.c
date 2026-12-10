@@ -815,6 +815,21 @@ on_back (GtkButton *b, gpointer data)
         show_page (S.page - 1);
 }
 
+/* Le premier écran est-il plus petit que la fenêtre de l'assistant (860 x 580, avec
+ * la barre de titre et les marges) ? */
+static gboolean
+screen_is_small (void)
+{
+    GListModel *mons = gdk_display_get_monitors (gdk_display_get_default ());
+    g_autoptr (GdkMonitor) m = g_list_model_get_item (mons, 0);
+    GdkRectangle r;
+
+    if (!m)
+        return FALSE;
+    gdk_monitor_get_geometry (m, &r);
+    return r.width < 960 || r.height < 680;
+}
+
 static void
 activate (GtkApplication *app, gpointer data)
 {
@@ -823,8 +838,13 @@ activate (GtkApplication *app, gpointer data)
     S.a.packages = g_ptr_array_new_with_free_func (g_free);
     S.window = gtk_application_window_new (app);
     gtk_window_set_title (GTK_WINDOW (S.window), "Bienvenue dans " OS_NAME);
+    /* Un écran plus petit que la fenêtre (le PocketTerm35 : 640 x 480) : elle le
+     * remplit, sans la colonne des étapes, et les pages défilent. */
+    gboolean small = screen_is_small ();
     gtk_window_set_default_size (GTK_WINDOW (S.window), 860, 580);
-    gtk_window_set_resizable (GTK_WINDOW (S.window), FALSE);
+    gtk_window_set_resizable (GTK_WINDOW (S.window), small);
+    if (small)
+        gtk_window_maximize (GTK_WINDOW (S.window));
     gtk_window_set_deletable (GTK_WINDOW (S.window), setup_dry_run ());
     gtk_widget_add_css_class (S.window, "korin-setup");
     /* Barre de titre au style des fenêtres de Korin (windows.css). */
@@ -849,6 +869,7 @@ activate (GtkApplication *app, gpointer data)
         gtk_box_append (GTK_BOX (side), S.steps[i]);
     }
     gtk_box_append (GTK_BOX (root), side);
+    gtk_widget_set_visible (side, !small);
 
     /* Pages et boutons. */
     GtkWidget *main = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -866,7 +887,12 @@ activate (GtkApplication *app, gpointer data)
         g_snprintf (name, sizeof name, "%d", i);
         gtk_stack_add_named (GTK_STACK (S.stack), pages[i], name);
     }
-    gtk_box_append (GTK_BOX (main), S.stack);
+    /* (sur un petit écran, une page plus haute que la fenêtre défile) */
+    GtkWidget *scroll = gtk_scrolled_window_new ();
+    gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_widget_set_vexpand (scroll, TRUE);
+    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroll), S.stack);
+    gtk_box_append (GTK_BOX (main), scroll);
 
     GtkWidget *buttons = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_widget_set_halign (buttons, GTK_ALIGN_END);
