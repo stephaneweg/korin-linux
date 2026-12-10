@@ -10,6 +10,11 @@ out=/boot/firmware/korin-boot.log
     echo "=== Services en échec ==="
     systemctl --failed --no-pager
     echo
+    echo "=== Durées (systemd-analyze) ==="
+    systemd-analyze 2>&1
+    systemd-analyze critical-chain --no-pager 2>&1
+    systemd-analyze blame --no-pager 2>&1 | head -30
+    echo
     echo "=== Écrans (DRM) ==="
     ls -l /dev/dri 2>&1
     echo

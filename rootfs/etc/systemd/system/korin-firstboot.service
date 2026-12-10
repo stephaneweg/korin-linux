@@ -1,7 +1,8 @@
 [Unit]
 Description=Korin Linux : premier démarrage (partition, clés SSH)
 After=local-fs.target
-Before=ssh.service greetd.service
+# (pas Before=greetd : l'agrandissement se fait en ligne pendant que l'assistant s'affiche)
+Before=ssh.service
 
 [Service]
 Type=oneshot

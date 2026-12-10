@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Claude Code
+Comment=L'agent de code d'Anthropic, dans une fenêtre
+Exec=claudecode
+Icon=korin-claudecode
+Terminal=false
+Categories=Development;
+StartupWMClass=claudecode

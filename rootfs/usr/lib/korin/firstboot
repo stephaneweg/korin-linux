@@ -1,14 +1,18 @@
 #!/bin/bash
 # Premier démarrage de Korin Linux : agrandit la partition système à toute la
 # carte, crée les clés SSH et l'identifiant de la machine. Une seule fois.
+# (l'étape s'affiche sous la barre de l'écran de démarrage, s'il est encore là)
 set -u
+say() { plymouth update --status="$1" 2>/dev/null || true; }
 
 root_dev="$(findmnt -no SOURCE /)"
 disk="/dev/$(lsblk -no PKNAME "$root_dev")"
 part="${root_dev##*[!0-9]}"
 
+say "Premier démarrage : agrandissement de la partition…"
 growpart "$disk" "$part" && resize2fs "$root_dev"
 
+say "Premier démarrage : clés SSH…"
 ssh-keygen -A
 systemd-machine-id-setup
 

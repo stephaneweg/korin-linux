@@ -67,3 +67,57 @@ fun quit() {
     show_progress(1);
 }
 Plymouth.SetQuitFunction(quit);
+
+# Sous la barre, centrée : l'étape en cours. systemd envoie le nom de chaque unité
+# qu'il démarre (« NetworkManager.service ») ; les plus courantes ont un libellé,
+# les autres s'affichent sans leur suffixe. Un texte avec des espaces (envoyé par
+# « plymouth update --status=… », par exemple par firstboot) s'affiche tel quel.
+label["systemd-journald.service"] = "Journal du système";
+label["systemd-udevd.service"] = "Détection du matériel";
+label["systemd-udev-trigger.service"] = "Détection du matériel";
+label["systemd-fsck-root.service"] = "Vérification du disque";
+label["systemd-remount-fs.service"] = "Montage du disque";
+label["boot-firmware.mount"] = "Partition de démarrage";
+label["tmp.mount"] = "Fichiers temporaires";
+label["systemd-tmpfiles-setup.service"] = "Fichiers temporaires";
+label["systemd-timesyncd.service"] = "Horloge";
+label["zramswap.service"] = "Mémoire compressée";
+label["korin-firstboot.service"] = "Premier démarrage : agrandissement de la partition";
+label["NetworkManager.service"] = "Réseau";
+label["wpa_supplicant.service"] = "Wi-Fi";
+label["bluetooth.service"] = "Bluetooth";
+label["dbus.service"] = "Bus du système";
+label["systemd-logind.service"] = "Sessions";
+label["polkit.service"] = "Autorisations";
+label["alsa-restore.service"] = "Son";
+label["console-setup.service"] = "Clavier";
+label["keyboard-setup.service"] = "Clavier";
+label["greetd.service"] = "Ouverture de la session";
+
+status.sprite = Sprite();
+status.y = bar.y + 22;
+
+fun status_text(s) {
+    if (label[s]) return label[s];
+    # (un texte avec des espaces : tel quel ; un nom d'unité : sans « .service »)
+    name = "";
+    i = 0;
+    c = String(s).CharAt(i);
+    while (c) {
+        if (c == " ") return s;
+        if (c == ".") break;
+        name = name + c;
+        i++;
+        c = String(s).CharAt(i);
+    }
+    return name;
+}
+
+fun update_status(s) {
+    t = status_text(s);
+    if (!t) return;
+    status.image = Image.Text(t, 0.62, 0.65, 0.70, 1, "DejaVu Sans 11");
+    status.sprite.SetImage(status.image);
+    status.sprite.SetPosition(W / 2 - status.image.GetWidth() / 2, status.y, 3);
+}
+Plymouth.SetUpdateStatusFunction(update_status);

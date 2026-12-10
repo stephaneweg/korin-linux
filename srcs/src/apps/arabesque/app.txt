@@ -1,0 +1,12 @@
+# Manifeste d'Arabesque, la composition algorithmique par fractales
+name     = Arabesque
+category = Musique
+opens    = ifs arb
+description = Arabesque compose de la musique à partir d'une image : un tracé fractal (IFS) parcourt l'image et la couleur de chaque point devient une note de l'une des dix parties General MIDI.
+keywords = musique composition algorithmique fractale ifs midi accords harmonie générer morceau art song wav mp3 mandelbrot julia image
+help = F5 compose un morceau, F6 le lit, F7 l'arrête et F8 revient au début (menu Composition).
+help = Menu Morceau > Exporter en MIDI, en FM Song, en WAV ou en MP3 pour garder le morceau composé.
+help = Menu Morceau > Enregistrer le préréglage (Ctrl+Maj+S) garde un fichier .arb qui recompose le même morceau à l'identique.
+help = Un clic sur une case de la grille d'accords, sous la séquence, ouvre l'accord de la mesure (aussi F2, menu Composition).
+help = Menu Image : Mandala, Mandelbrot, Julia, Burning Ship, Lyapunov, Newton ou Rayons ; F9 en calcule une autre de la même sorte, Ctrl+I ouvre ses réglages.
+skill    = SKILL.md

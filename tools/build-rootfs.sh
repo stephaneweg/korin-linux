@@ -24,6 +24,8 @@ PKGS=(
     plymouth greetd fonts-dejavu-core adwaita-icon-theme xdg-user-dirs xdg-desktop-portal-wlr
     # Premières applications
     gnome-console
+    # Apps de Korin portées (srcs/) : son, réseau, coffre, export MP3 ; curl pour installer la CLI de Claude Code
+    libfluidsynth3 fluid-soundfont-gm libssl3t64 libsecret-1-0 libmp3lame0 curl ca-certificates zenity xdg-utils
     # GPIO et bus
     gpiod i2c-tools
 )
@@ -44,6 +46,8 @@ mmdebstrap \
     --customize-hook='bash "'"$REPO"'/tools/install-tree.sh" "'"$REPO"'/rootfs" "$1"' \
     --customize-hook='cp -a "'"$KERNEL_OUT"'/lib/modules" "$1/usr/lib/"' \
     --customize-hook='cp -a "'"$BUILD"'/apps-out/." "$1/"' \
+    --customize-hook='for d in ports-out claudecode-out; do [ ! -d "'"$BUILD"'/$d" ] || cp -a "'"$BUILD"'/$d/." "$1/"; done' \
+    --customize-hook='chroot "$1" gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true' \
     --customize-hook='mkdir -p "$1/usr/share/plymouth/themes" && cp -r "'"$BUILD"'/plymouth-korin" "$1/usr/share/plymouth/themes/korin"' \
     --customize-hook='chroot "$1" /usr/lib/korin/setup-rootfs' \
     --customize-hook='rm -f "$1/usr/lib/korin/setup-rootfs"' \

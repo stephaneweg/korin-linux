@@ -1,0 +1,18 @@
+#!/bin/bash
+# Claude Code : le frontal egui de Korin (/usr/lib/korin/claudecode) sur la CLI officielle `claude`.
+# La CLI n'est pas dans l'image (c'est le programme d'Anthropic) : à la première ouverture, on l'installe dans
+# ~/.local/bin par l'installateur officiel, dans un terminal, puis on ouvre l'app.
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v claude >/dev/null 2>&1 && [ -z "${CLAUDECODE_CLI:-}" ]; then
+    kgx --title "Installation de Claude Code" -- bash -c '
+        echo "Claude Code a besoin de la CLI officielle d’Anthropic (claude)."
+        echo "Installation par https://claude.ai/install.sh dans ~/.local/bin…"
+        echo
+        if curl -fsSL https://claude.ai/install.sh | bash; then
+            echo; echo "C’est fait. Claude Code va s’ouvrir."; sleep 2
+        else
+            echo; echo "L’installation a échoué (réseau ?). Entrée pour fermer."; read -r _
+        fi'
+    command -v claude >/dev/null 2>&1 || exit 1
+fi
+exec /usr/lib/korin/claudecode/claudecode "$@"

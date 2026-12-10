@@ -1,0 +1,34 @@
+# Traductions anglaises des textes de UIKit (TR : ui_tr) et du systeme.
+# « texte source = traduction », une par ligne ; « lang = en » dans
+# /etc/system.ini les active.
+OK = OK
+Annuler = Cancel
+Oui = Yes
+Non = No
+Ouvrir un fichier = Open a file
+Enregistrer = Save
+Choisir un dossier = Choose a folder
+Nom = Name
+Taille = Size
+Nom : = Name:
+Ouvrir = Open
+Choisir = Choose
+Dossier = Folder
+Ce fichier existe déjà. Le remplacer ? = This file already exists. Replace it?
+Date = Date
+Emplacements = Places
+Volumes = Volumes
+Accueil = Home
+Tous les fichiers = All files
+éléments = items
+Choisir une date = Choose a date
+Choisir une couleur = Choose a color
+Ouvrir avec = Open with
+Ouvrir avec… = Open With…
+Choisir l'application qui ouvre ce fichier : = Choose the application that opens this file:
+Applications proposées = Suggested applications
+Autres applications = Other applications
+Toujours ouvrir ce type de fichier avec elle = Always open this kind of file with it
+# korinrt (src/lib/korinrt : io.c, crt0.c) : un disque plein
+ : disque plein\n = : no space left on device\n
+: écriture : disque plein\n = : write error: no space left on device\n
