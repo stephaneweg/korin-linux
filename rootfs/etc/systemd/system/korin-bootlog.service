@@ -1,0 +1,7 @@
+[Unit]
+Description=Korin Linux : journal du démarrage sur la partition FAT
+RequiresMountsFor=/boot/firmware
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/korin/bootlog

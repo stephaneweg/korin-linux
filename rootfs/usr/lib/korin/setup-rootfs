@@ -33,7 +33,7 @@ plymouth-set-default-theme korin
 
 # --- Services ---------------------------------------------------------------
 # SSH est installé mais éteint : il s'active à la main (systemctl enable --now ssh).
-systemctl enable greetd NetworkManager bluetooth zramswap systemd-timesyncd korin-firstboot
+systemctl enable greetd NetworkManager bluetooth zramswap systemd-timesyncd korin-firstboot korin-bootlog.timer
 systemctl disable ssh
 systemctl set-default graphical.target
 

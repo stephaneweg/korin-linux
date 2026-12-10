@@ -1,0 +1,20 @@
+#!/bin/sh
+# Écrit le journal de ce démarrage sur la partition FAT (/boot/firmware/korin-boot.log),
+# lisible depuis Windows en branchant la carte. Ne sert que tant que l'assistant de
+# premier démarrage n'a pas fini (setup-apply éteint ensuite korin-bootlog.timer) :
+# sans compte ni SSH, c'est le seul moyen de savoir pourquoi un écran resterait noir.
+out=/boot/firmware/korin-boot.log
+{
+    echo "=== Korin Linux, journal du démarrage ($(date)) ==="
+    echo
+    echo "=== Services en échec ==="
+    systemctl --failed --no-pager
+    echo
+    echo "=== Écrans (DRM) ==="
+    ls -l /dev/dri 2>&1
+    echo
+    echo "=== journalctl -b ==="
+    journalctl -b --no-pager -o short-monotonic
+} > "$out.tmp" 2>&1
+mv "$out.tmp" "$out"
+sync

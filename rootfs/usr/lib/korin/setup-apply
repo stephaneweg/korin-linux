@@ -157,6 +157,8 @@ command = "agreety --cmd korin-session"
 user = "_greetd"
 $initial
 EOF
+# Le journal de démarrage sur la partition FAT ne sert plus.
+run systemctl disable korin-bootlog.timer
 
 [ "$dry" = 1 ] || rm -f "$answers"
 step 100 "Terminé"

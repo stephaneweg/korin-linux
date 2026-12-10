@@ -46,6 +46,9 @@ cp arch/arm64/boot/dts/broadcom/bcm2711-rpi-4-b.dtb "$KERNEL_OUT/boot/"
 cp arch/arm64/boot/dts/broadcom/bcm2711-rpi-400.dtb "$KERNEL_OUT/boot/" 2>/dev/null || true
 cp arch/arm64/boot/dts/broadcom/bcm2711-rpi-cm4.dtb "$KERNEL_OUT/boot/" 2>/dev/null || true
 cp arch/arm64/boot/dts/overlays/*.dtbo "$KERNEL_OUT/boot/overlays/"
+# overlay_map.dtb : le firmware du Pi 4 y lit que vc4-kms-v3d devient vc4-kms-v3d-pi4
+# (sans lui, pas de KMS, donc ni Plymouth ni Wayfire) ; hat_map.dtb pour les HAT.
+cp arch/arm64/boot/dts/overlays/*.dtb "$KERNEL_OUT/boot/overlays/"
 cp arch/arm64/boot/dts/overlays/README "$KERNEL_OUT/boot/overlays/" 2>/dev/null || true
 make INSTALL_MOD_PATH="$KERNEL_OUT" INSTALL_MOD_STRIP=1 modules_install
 rm -f "$KERNEL_OUT"/lib/modules/*/build "$KERNEL_OUT"/lib/modules/*/source

@@ -1,0 +1,8 @@
+[Unit]
+Description=Korin Linux : journal du démarrage, 90 s après le début
+
+[Timer]
+OnBootSec=90
+
+[Install]
+WantedBy=timers.target

@@ -36,5 +36,7 @@ chroot "$DEVROOT" sh -c '
 
 rm -rf "$BUILD/apps-out"
 mv "$DEVROOT/out" "$BUILD/apps-out"
+# Les données viennent du dépôt sur NTFS, où tout paraît exécutable : 0644 hors des bin.
+find "$BUILD/apps-out" -type f ! -path '*/bin/*' -exec chmod 0644 {} +
 find "$BUILD/apps-out" -type f | sed "s|$BUILD/apps-out||"
 file "$BUILD/apps-out/usr/bin/korin-bar"
