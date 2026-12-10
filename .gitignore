@@ -1,0 +1,5 @@
+# Tout ce qui est construit va dans ~/korin-build (ext4 de WSL), jamais ici.
+/build/
+*.img
+*.o
+src/*/builddir/

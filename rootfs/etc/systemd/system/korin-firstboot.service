@@ -1,0 +1,12 @@
+[Unit]
+Description=Korin Linux : premier démarrage (partition, clés SSH)
+After=local-fs.target
+Before=ssh.service greetd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/korin/firstboot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

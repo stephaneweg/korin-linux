@@ -1,0 +1,4 @@
+# Partitions de la carte, par étiquette (posées par tools/build-image.sh).
+LABEL=KORINBOOT  /boot/firmware  vfat  defaults,noatime  0  2
+LABEL=korin-root /               ext4  defaults,noatime  0  1
+tmpfs            /tmp            tmpfs defaults,nosuid,nodev,size=25%  0  0

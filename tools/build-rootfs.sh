@@ -1,0 +1,47 @@
+#!/bin/bash
+# Construit le système Debian arm64 de Korin Linux dans $BUILD/rootfs.
+# Demande : build-kernel.sh (modules) et build-apps.sh (programmes Korin) faits avant.
+. "$(dirname "$0")/common.sh"
+need_root "$@"
+
+[ -d "$KERNEL_OUT/lib/modules" ] || { echo "noyau absent : lancer build-kernel.sh"; exit 1; }
+[ -d "$BUILD/apps-out/usr" ] || { echo "programmes Korin absents : lancer build-apps.sh"; exit 1; }
+
+# Paquets, par famille (noms vérifiés dans Trixie le 10/12/2026).
+PKGS=(
+    # Base
+    systemd-sysv udev dbus dbus-user-session sudo locales tzdata keyboard-configuration
+    console-setup ca-certificates less nano bash-completion man-db
+    # Disques et premier démarrage (agrandissement de la partition)
+    e2fsprogs dosfstools exfatprogs fdisk cloud-guest-utils zram-tools
+    # Réseau, Wi-Fi, Bluetooth (BCM43455)
+    network-manager wpasupplicant iw rfkill openssh-server firmware-brcm80211 bluez bluez-firmware
+    # Son
+    pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils
+    # Graphique : Wayland, Wayfire, GTK4, Mesa (V3D)
+    wayfire xwayland mesa-vulkan-drivers libgl1-mesa-dri libgtk-4-1 libgtk4-layer-shell0
+    greetd fonts-dejavu-core adwaita-icon-theme xdg-user-dirs xdg-desktop-portal-wlr
+    # Premières applications
+    foot
+    # GPIO et bus
+    gpiod i2c-tools
+)
+INCLUDE="$(IFS=,; echo "${PKGS[*]}")"
+
+rm -rf "$ROOTFS"
+mkdir -p "$ROOTFS"
+
+mmdebstrap \
+    --architectures=arm64 \
+    --variant=minbase \
+    --components="main contrib non-free-firmware" \
+    --keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
+    --include="$INCLUDE" \
+    --customize-hook='bash "'"$REPO"'/tools/install-tree.sh" "'"$REPO"'/rootfs" "$1"' \
+    --customize-hook='cp -a "'"$KERNEL_OUT"'/lib/modules" "$1/usr/lib/"' \
+    --customize-hook='cp -a "'"$BUILD"'/apps-out/." "$1/"' \
+    --customize-hook='chroot "$1" /usr/lib/korin/setup-rootfs' \
+    --customize-hook='rm -f "$1/usr/lib/korin/setup-rootfs"' \
+    "$SUITE" "$ROOTFS" "$MIRROR"
+
+du -sh "$ROOTFS"

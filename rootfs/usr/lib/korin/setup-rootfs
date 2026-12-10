@@ -1,0 +1,43 @@
+#!/bin/bash
+# Réglages du système, lancé une fois dans le chroot arm64 par build-rootfs.sh
+# (puis effacé de l'image).
+set -eu
+
+# --- Langue et clavier ------------------------------------------------------
+sed -i -e 's/^# *\(fr_FR.UTF-8\)/\1/' -e 's/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen
+locale-gen
+update-locale LANG=fr_FR.UTF-8
+
+# --- Fuseau horaire : Europe/Brussels par défaut (Réglages le changera) ------
+ln -sf /usr/share/zoneinfo/Europe/Brussels /etc/localtime
+echo Europe/Brussels > /etc/timezone
+
+# --- Noyau : la liste des modules ---------------------------------------------
+for k in /usr/lib/modules/*; do depmod -a "$(basename "$k")"; done
+
+# --- Groupes du matériel (GPIO, I2C, SPI) et leurs règles udev ---------------
+for g in gpio i2c spi; do getent group "$g" >/dev/null || groupadd --system "$g"; done
+
+# --- L'utilisateur ----------------------------------------------------------
+# Étape 1 : un compte « korin », mot de passe « korin », à changer (passwd).
+# L'écran de connexion et l'assistant de premier démarrage viendront plus tard.
+if ! id korin >/dev/null 2>&1; then
+    useradd --create-home --shell /bin/bash --comment "Korin" korin
+    echo korin:korin | chpasswd
+fi
+for g in sudo video render audio input netdev bluetooth plugdev gpio i2c spi dialout; do
+    getent group "$g" >/dev/null && usermod -aG "$g" korin
+done
+
+# --- Services ---------------------------------------------------------------
+systemctl enable greetd NetworkManager ssh bluetooth zramswap korin-firstboot
+systemctl set-default graphical.target
+# Ces pilotes Wi-Fi/BT se chargent par le device tree ; rien à forcer.
+
+# --- Propre à chaque carte : régénéré au premier démarrage -------------------
+rm -f /etc/ssh/ssh_host_*
+: > /etc/machine-id
+rm -f /var/lib/dbus/machine-id
+
+apt-get clean
+rm -rf /var/lib/apt/lists/*

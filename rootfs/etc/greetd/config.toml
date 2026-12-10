@@ -1,0 +1,14 @@
+# greetd : étape 1, ouverture automatique de la session de « korin » au démarrage.
+# Après la fermeture de session, l'invite texte agreety (l'écran de connexion
+# Korin en GTK4 la remplacera).
+
+[terminal]
+vt = 7
+
+[default_session]
+command = "agreety --cmd korin-session"
+user = "_greetd"
+
+[initial_session]
+command = "korin-session"
+user = "korin"

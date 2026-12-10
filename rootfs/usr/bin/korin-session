@@ -1,0 +1,20 @@
+#!/bin/sh
+# Ouvre la session Korin Linux : Wayfire avec la barre et le fond Korin.
+# Lancé par greetd (/etc/greetd/config.toml).
+
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=korin
+export XDG_CURRENT_DESKTOP=Korin:wlroots
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export GDK_BACKEND=wayland,x11
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}/korin"
+mkdir -p "$config"
+[ -f "$config/wayfire.ini" ] || cp /etc/korin/wayfire.ini "$config/wayfire.ini"
+
+# Les services de l'utilisateur (PipeWire, portails) voient l'affichage Wayland
+# une fois Wayfire lancé : on leur passe l'environnement.
+systemctl --user import-environment XDG_SESSION_TYPE XDG_CURRENT_DESKTOP 2>/dev/null || true
+
+exec wayfire -c "$config/wayfire.ini"

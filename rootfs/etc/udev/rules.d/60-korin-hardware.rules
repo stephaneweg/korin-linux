@@ -1,0 +1,4 @@
+# Accès au GPIO et aux bus des HAT pour les membres des groupes gpio, i2c et spi.
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
+SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"
+SUBSYSTEM=="spidev", GROUP="spi", MODE="0660"

@@ -1,0 +1,73 @@
+# Korin Linux : réglages ajoutés à bcm2711_defconfig (Raspberry Pi 4).
+# Étape 1 : on part de la configuration de Raspberry Pi et on n'enlève que des
+# familles entières sans usage sur un Pi 4 de bureau ; on réduira davantage
+# une fois l'image démarrée (un retrait à la fois, pour savoir lequel casse).
+
+CONFIG_LOCALVERSION="-korin"
+# CONFIG_LOCALVERSION_AUTO is not set
+
+# --- Ce qu'on garde et qu'on veut sûr --------------------------------------
+# Vidéo, GPU : KMS de VC4 (HDMI) et V3D (rendu 3D).
+CONFIG_DRM=y
+CONFIG_DRM_VC4=m
+CONFIG_DRM_VC4_HDMI_CEC=y
+CONFIG_DRM_V3D=m
+# Écran DSI officiel et caméra CSI.
+CONFIG_DRM_PANEL_RASPBERRYPI_TOUCHSCREEN=m
+CONFIG_VIDEO_BCM2835_UNICAM=m
+# Son : HDMI (VC4), sortie jack, HAT I2S.
+CONFIG_SND_BCM2835=m
+CONFIG_SND_BCM2708_SOC_HIFIBERRY_DACPLUS=m
+CONFIG_SND_USB_AUDIO=m
+# Réseau : Ethernet GENET, Wi-Fi et Bluetooth BCM43455.
+CONFIG_BCMGENET=y
+CONFIG_BRCMFMAC=m
+CONFIG_BT=m
+CONFIG_BT_HCIUART=m
+CONFIG_BT_HCIUART_BCM=y
+# GPIO et bus des HAT.
+CONFIG_GPIO_CDEV=y
+CONFIG_I2C_BCM2835=m
+CONFIG_SPI_BCM2835=m
+CONFIG_SERIAL_8250_BCM2835AUX=y
+# Systèmes de fichiers.
+CONFIG_EXT4_FS=y
+CONFIG_VFAT_FS=y
+CONFIG_EXFAT_FS=m
+CONFIG_NTFS3_FS=m
+CONFIG_FUSE_FS=m
+# Mémoire comprimée (Pi 4 de 2 Go).
+CONFIG_ZRAM=m
+CONFIG_ZSMALLOC=y
+CONFIG_CRYPTO_ZSTD=y
+# systemd.
+CONFIG_CGROUPS=y
+CONFIG_AUTOFS_FS=y
+
+# --- Familles retirées ------------------------------------------------------
+# Télévision numérique et analogique, radio.
+# CONFIG_DVB_CORE is not set
+# CONFIG_MEDIA_ANALOG_TV_SUPPORT is not set
+# CONFIG_MEDIA_DIGITAL_TV_SUPPORT is not set
+# CONFIG_MEDIA_RADIO_SUPPORT is not set
+# CONFIG_MEDIA_SDR_SUPPORT is not set
+# Radioamateur, ISDN, ATM, NFC, IEEE 802.15.4, CAN, WiMAX…
+# CONFIG_HAMRADIO is not set
+# CONFIG_ISDN is not set
+# CONFIG_ATM is not set
+# CONFIG_NFC is not set
+# CONFIG_IEEE802154 is not set
+# CONFIG_CAN is not set
+# CONFIG_6LOWPAN is not set
+# Systèmes de fichiers de grappes et anciens.
+# CONFIG_GFS2_FS is not set
+# CONFIG_OCFS2_FS is not set
+# CONFIG_NILFS2_FS is not set
+# CONFIG_JFS_FS is not set
+# CONFIG_REISERFS_FS is not set
+# CONFIG_HFS_FS is not set
+# CONFIG_HFSPLUS_FS is not set
+# Infiniband, cartes Wi-Fi PCI (le Pi 4 n'a pas de PCIe libre).
+# CONFIG_INFINIBAND is not set
+# CONFIG_ATH9K is not set
+# CONFIG_ATH10K is not set

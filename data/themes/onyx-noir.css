@@ -1,0 +1,28 @@
+/* Onyx Noir : thème sombre de Korin (jetons TJ_* de docs/DESIGN-ELEGANT.md de Korin OS, § 3.1). */
+@define-color korin_face #15171B;
+@define-color korin_surface #1F2228;
+@define-color korin_sunken #1F2228;
+@define-color korin_raised #2C3038;
+@define-color korin_line #343842;
+@define-color korin_line_strong #4A505C;
+@define-color korin_text1 #ECEEF2;
+@define-color korin_text2 #A4AAB5;
+@define-color korin_text3 #717783;
+@define-color korin_accent #3D86DA;
+@define-color korin_accent_light #1E3350;
+@define-color korin_accent_dark #2F6DB5;
+@define-color korin_danger #E5484D;
+@define-color korin_success #46A758;
+@define-color korin_warning #F1B33B;
+@define-color korin_bar rgba(21, 23, 27, 0.78);
+@define-color korin_menu_open #2C3038;
+
+@define-color accent_bg_color #3D86DA;
+@define-color accent_color #7DB4F2;
+@define-color accent_fg_color #FFFFFF;
+@define-color window_bg_color #15171B;
+@define-color view_bg_color #0B0C0E;
+@define-color headerbar_bg_color #1F2228;
+@define-color popover_bg_color #1F2228;
+@define-color window_fg_color #ECEEF2;
+@define-color view_fg_color #ECEEF2;

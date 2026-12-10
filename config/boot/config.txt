@@ -1,0 +1,22 @@
+# Korin Linux : démarrage du Raspberry Pi 4 (lu par le firmware).
+arm_64bit=1
+kernel=kernel8.img
+arm_boost=1
+
+# Vidéo et GPU : KMS de VC4 (HDMI) et V3D ; écrans DSI et caméras détectés.
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+disable_overscan=1
+display_auto_detect=1
+camera_auto_detect=1
+
+# Son (jack et HDMI).
+dtparam=audio=on
+
+# Console série sur les broches 14/15 (dépannage).
+enable_uart=1
+
+# HAT : décommenter ce qu'il faut.
+#dtparam=i2c_arm=on
+#dtparam=spi=on
+#dtoverlay=hifiberry-dacplus

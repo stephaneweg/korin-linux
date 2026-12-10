@@ -1,0 +1,30 @@
+/* Givre : thème clair de Korin (jetons TJ_* de docs/DESIGN-ELEGANT.md de Korin OS, § 3.1). */
+@define-color korin_face #F5F6F8;
+@define-color korin_surface #FFFFFF;
+@define-color korin_sunken #EBEEF2;
+@define-color korin_raised #FFFFFF;
+@define-color korin_line #DDE1E7;
+@define-color korin_line_strong #C3C9D2;
+@define-color korin_text1 #1B1F24;
+@define-color korin_text2 #5B6472;
+@define-color korin_text3 #8A93A0;
+@define-color korin_accent #2F74E0;
+@define-color korin_accent_light #DCE8FB;
+@define-color korin_accent_dark #245DBA;
+@define-color korin_danger #E5484D;
+@define-color korin_success #30A46C;
+@define-color korin_warning #F1B33B;
+/* Barre de menus en verre : la teinte de TJ_BAR, un peu plus couvrante sans flou. */
+@define-color korin_bar rgba(247, 248, 250, 0.78);
+@define-color korin_menu_open #DCE8FB;
+
+/* Couleurs nommées des applications GTK4 et libadwaita. */
+@define-color accent_bg_color #2F74E0;
+@define-color accent_color #245DBA;
+@define-color accent_fg_color #FFFFFF;
+@define-color window_bg_color #F5F6F8;
+@define-color view_bg_color #FFFFFF;
+@define-color headerbar_bg_color #E9EDF2;
+@define-color popover_bg_color #FFFFFF;
+@define-color window_fg_color #1B1F24;
+@define-color view_fg_color #1B1F24;

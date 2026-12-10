@@ -1,0 +1,71 @@
+/* Styles des pièces du bureau Korin (barre de menus…), communs à tous les thèmes.
+ * Les couleurs viennent de la feuille du thème (@korin_*), jamais en dur ici. */
+
+window.korin-bar {
+    background: transparent;
+}
+
+.korin-bar-box {
+    background-color: @korin_bar;
+    border-bottom: 1px solid alpha(@korin_line_strong, 0.6);
+    box-shadow: 0 1px 3px alpha(black, 0.12);
+    min-height: 30px;
+    padding: 0 6px;
+    font-family: "DejaVu Sans";
+    font-size: 13px;
+    color: @korin_text1;
+}
+
+/* Les entrées de la barre : bouton de l'OS, nom de l'app, zone d'état. */
+.korin-bar-box button {
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 5px;
+    min-height: 22px;
+    margin: 4px 0;
+    padding: 0 8px;
+    color: @korin_text1;
+}
+
+.korin-bar-box button:hover {
+    background-color: @korin_sunken;
+}
+
+.korin-bar-box button:checked {
+    background-color: @korin_menu_open;
+}
+
+.korin-logo {
+    color: @korin_accent;
+    font-size: 15px;
+    margin-right: 6px;
+}
+
+.korin-os-name,
+.korin-app-name,
+.korin-time {
+    font-weight: bold;
+}
+
+.korin-date {
+    color: @korin_text2;
+    margin-right: 10px;
+}
+
+popover.korin-menu > contents {
+    background-color: @korin_surface;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+popover.korin-menu modelbutton {
+    min-height: 28px;
+    border-radius: 5px;
+    padding: 0 10px;
+}
+
+popover.korin-menu modelbutton:hover {
+    background-color: @korin_accent;
+    color: white;
+}

@@ -1,0 +1,4 @@
+# Mémoire comprimée (zram) : la moitié de la RAM, en zstd ; utile sur un Pi 4 de 2 Go.
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

@@ -1,0 +1,15 @@
+#!/bin/bash
+# Premier démarrage de Korin Linux : agrandit la partition système à toute la
+# carte, crée les clés SSH et l'identifiant de la machine. Une seule fois.
+set -u
+
+root_dev="$(findmnt -no SOURCE /)"
+disk="/dev/$(lsblk -no PKNAME "$root_dev")"
+part="${root_dev##*[!0-9]}"
+
+growpart "$disk" "$part" && resize2fs "$root_dev"
+
+ssh-keygen -A
+systemd-machine-id-setup
+
+systemctl disable korin-firstboot.service
