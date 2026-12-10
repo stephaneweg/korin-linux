@@ -10,6 +10,10 @@ need_root "$@"
 
 DEVROOT="$BUILD/devroot"
 OUT="$BUILD/debs"
+# Reproductibles : mêmes fichiers, même .deb (dates ramenées au dernier changement de
+# packages/versions.ini) ; publish-repo.sh refuse un .deb différent sous la même version.
+SOURCE_DATE_EPOCH=$(git -c safe.directory='*' -C "$REPO" log -1 --format=%ct -- packages/versions.ini)
+export SOURCE_DATE_EPOCH
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
