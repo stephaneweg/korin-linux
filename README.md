@@ -17,9 +17,14 @@ sudo apt install mmdebstrap debian-archive-keyring qemu-user-binfmt gcc-aarch64-
 ./build.sh            # noyau, programmes Korin, système Debian, image
 ```
 
-L'image est `~/korin-build/korin-linux.img`. Écrivez-la avec Raspberry Pi Imager (« Use custom ») sur une
-carte à part. Premier démarrage : la partition système s'agrandit à toute la carte, puis la session de
-l'utilisateur `korin` (mot de passe `korin`, à changer avec `passwd`) s'ouvre toute seule.
+L'image est `~/korin-build/korin-linux.img` : une partition de démarrage FAT32 de 128 Mo et la partition
+système ext4, sans swap. Écrivez-la avec Raspberry Pi Imager (« Use custom ») sur une carte à part, sans
+les réglages personnalisés d'Imager (ils visent Raspberry Pi OS). Au premier démarrage, la partition système
+s'agrandit à toute la carte, puis l'**assistant** demande la région, le clavier, le réseau, le compte et les
+logiciels à installer, et redémarre sur la session de ce compte.
+
+`./build.sh` (sans argument) ne fait pas l'essai : `tools/try-setup.sh` montre l'assistant à blanc dans WSLg,
+`tools/try-qemu.sh` démarre l'image dans QEMU (console série seulement).
 
 ## Mettre au point le bureau
 

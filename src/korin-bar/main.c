@@ -1,5 +1,5 @@
 /* korin-bar : la barre de menus de Korin Linux.
- * À gauche le bouton « ◆ Korin Linux » et le nom de l'application active ; à droite la
+ * À gauche le bouton « ◆ Korin » et le nom de l'application active ; à droite la
  * date et l'heure. Étape 1 : le bouton ouvre un menu (terminal, fin de session) ; il
  * basculera la vue d'ensemble à l'étape 2, et les menus des applications viendront
  * à l'étape 3 (docs/CONCEPTION.md). */
@@ -10,7 +10,8 @@
 #include "korin-theme.h"
 #include "toplevels.h"
 
-#define OS_NAME "Korin Linux"
+/* Le nom court du bouton de la barre (la distribution s'appelle Korin Linux). */
+#define OS_NAME "Korin"
 
 typedef struct {
     GtkWidget *app_name;

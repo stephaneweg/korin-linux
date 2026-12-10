@@ -23,10 +23,32 @@ GPU V3D, écran DSI, caméra CSI, GPIO, I2C, SPI, UART, périphériques USB, ext
 | Pièce | Choix |
 |---|---|
 | Compositeur | Wayfire (Wayland, wlroots) ; un compositeur wlroots maison reste possible si Wayfire déçoit |
-| Barre de menus | `korin-bar`, C + GTK4 + gtk4-layer-shell : bouton « Korin Linux », menus de l'app active, horloge, zone de notification |
+| Barre de menus | `korin-bar`, C + GTK4 + gtk4-layer-shell : bouton « Korin », menus de l'app active, horloge, zone de notification |
 | Vue d'ensemble | Plugin Wayfire en C++ (miniatures vivantes, bureaux virtuels) + dash et lanceur en GTK4, sur Super |
 | Thème | Jetons de couleurs de Korin (Givre, Onyx Noir…) traduits en CSS GTK4 |
-| Connexion | greetd ; écran de connexion GTK4 aux couleurs de Korin et Plymouth plus tard (étape 1 : connexion automatique) |
+| Fenêtres | Le style « plat » de Korin (barre de titre de 28 px, boutons 24 × 20, fermer rouge au survol, coins de 8 px) : `data/themes/windows.css` pour GTK3 et GTK4, `/etc/xdg/foot/foot.ini` pour le terminal ; un plugin de décoration Wayfire le donnera aux autres |
+| Connexion | greetd ; au premier démarrage l'assistant, puis la session de l'utilisateur (ouverte seule s'il l'a choisi) ; écran de connexion GTK4 et Plymouth plus tard |
+
+### Premier démarrage
+
+L'image n'a aucun compte. `korin-firstboot` agrandit `/` à toute la carte (pas de swap : seulement zram, en
+mémoire), puis greetd lance l'**assistant** `korin-setup` (C + GTK4), en root, dans une session Wayfire à lui
+sans raccourcis (`/usr/lib/korin/setup-session`, `/etc/korin/setup-wayfire.ini`) :
+
+| Étape | Quoi |
+|---|---|
+| Bienvenue | |
+| Région | le pays propose la langue, le fuseau (de `zone1970.tab`) et le clavier ; il règle le pays du Wi-Fi |
+| Clavier | disposition et variante de xkb, appliquées aussitôt (l'assistant réécrit la configuration de sa session, que Wayfire relit) |
+| Réseau | état du câble, réseaux Wi-Fi par NetworkManager (libnm) ; connexion gardée pour tout le système |
+| Utilisateur | nom, identifiant, mot de passe (sudo), ouverture de session automatique |
+| Logiciels | les choix de `data/setup/packages.ini`, installés par apt depuis Internet |
+| Terminer | résumé, puis `setup-apply` et le redémarrage |
+
+`/usr/lib/korin/setup-apply` fait tout ce qui change la machine, à partir d'un fichier de réponses (le mot de
+passe arrive sur son entrée) : langue, fuseau, `/etc/default/keyboard`, pays du Wi-Fi dans `cmdline.txt`,
+compte, logiciels (un échec ne bloque pas), puis, en dernier, la configuration finale de greetd. Rejouable :
+une coupure en route ramène l'assistant. `KORIN_SETUP_DRYRUN=1` le fait à blanc (`tools/try-setup.sh`).
 
 ### Menus globaux
 
@@ -48,7 +70,8 @@ Paquets `korin-*` (shell, thème, Réglages, noyau) signés, publiés dans un d�
 
 ## Étapes
 
-1. **Image amorçable + session** : noyau réduit, système Debian, Wayfire, `korin-bar`, thème Korin, image SD.
+1. **Image amorçable + session** : noyau réduit, système Debian, Wayfire, `korin-bar`, thème Korin, assistant de
+   premier démarrage, image SD.
 2. Vue d'ensemble (plugin Wayfire, dash, lanceur).
 3. Menus globaux dans la barre, zone de notification.
 4. Réglages Korin.
