@@ -64,6 +64,37 @@ protocole `wlr-foreign-toplevel-management` (plugin `foreign-toplevel` de Wayfir
 - Chromium avec Widevine (Netflix…). Les webapps sont des fenêtres `chromium --app` avec leur propre profil,
   leur icône et leur fichier `.desktop`, créées par un outil Korin.
 
+## Applications de Korin OS portées
+
+Demandées le 10/12/2026. Korin OS a déjà une couche de portage Linux, `linux-ports/` de son dépôt : UIKit sur
+GTK4 (`common/uikit_gtk.cpp`), AudioKit sur FluidSynth, chemins `HOME:/` vers `~/Korin`, GL par EGL. Les apps y
+compilent leurs sources de `src/apps/<app>` sans changement (`-Dmain=kport_app_main` et un `linux_main.cpp`).
+Elle est construite et essayée sur Fedora x86-64 seulement. Korin Linux la reprend telle quelle : les ports
+restent dans le dépôt de Korin OS (une seule couche pour Fedora, Debian, arm64 et x86-64), et Korin Linux les
+construit pour arm64 dans son devroot et en fait des paquets `.deb`. Les apps C++ restent sur cette couche GTK,
+les apps Rust gardent egui (eframe natif).
+
+| Lot | Apps | Langage, toolkit | Ce qui existe | Ce qui manque |
+|---|---|---|---|---|
+| A | Arabesque, Koton | C++, UIKit | port Linux x86-64 (`linux-ports/`) | construire sur Debian arm64, paquets |
+| A | Claude Code (l'app Korin) | Rust, egui | hôte Linux (`cargo` feature `dev`, eframe) ; elle pilote la CLI officielle `claude` | paquet, avec la CLI `claude` arm64 |
+| B | Cortex | Rust, egui | hôte de bureau (feature `desktop`, eframe + rfd) | paquet |
+| C | Letters, Sheet, Base, Slides, Cardfile | C++, UIKit | rien | DocumentKit, PrinterKit, ArchiveKit (et DbKit pour Base) sous Linux ; une dizaine de fonctions `ui_*` par app |
+| C | Paint | C++, UIKit | rien | PrinterKit, quelques `ui_*` |
+| D | Tetris, Invaders, Game Library | C++, UIKit (cadre de jeu `game*.h`) | rien | peu : Tetris et Invaders n'utilisent que ce que la couche GTK offre déjà |
+| D | Parking Jam | Godot 4 | projet Godot | export Linux arm64 (Godot le fait seul) |
+| E | Lecteur multimédia (celui d'Onyx : audio, vidéo, MIDI, FM) | C++, UIKit | rien | MediaKit sous Linux (FFmpeg/libvpx/dav1d de Debian), MIDI et FM de AudioKit |
+| E | Émulateurs (NES, GB, GBA, SNES, N64, NDS, 3DS, GC), Game Library | C++, EmuKit | bancs d'essai x86-64 sans écran | EmuKit compilé sur la couche GTK (il repose sur UIKit, AudioKit, AppKit) ; GpuKit/GLES pour N64 et GC |
+
+Ordre : A (déjà portés), puis B, D, C, E. Un kit qui manque sous Linux s'écrit une fois dans `linux-ports/common`
+et sert à toutes les apps qui l'appellent.
+
+## Version x86-64
+
+Korin Linux aura aussi une version PC x86-64. Les scripts gardent donc l'architecture en paramètre
+(noyau, devroot, paquets) ; ce qui est propre au Pi (firmware, `config.txt`, dtb, noyau Raspberry Pi) reste
+isolé.
+
 ## Mises à jour
 
 Paquets `korin-*` (shell, thème, Réglages, noyau) signés, publiés dans un dépôt apt sur GitHub Pages.
