@@ -783,6 +783,8 @@ show_page (int page)
                                                                       : "Suivant");
     if (page == PAGE_USER)
         gtk_widget_grab_focus (S.fullname);
+    if (page == PAGE_SOFTWARE)
+        software_refresh ();
 }
 
 static void

@@ -112,10 +112,30 @@ if [ -n "$packages" ]; then
             sleep 1
         done
     fi
-    step 35 "Lecture des dépôts Debian…"
+    step 35 "Lecture des dépôts (Debian, Korin Linux)…"
     # apt-daily peut tenir le verrou au premier démarrage : on attend au lieu d'échouer.
     APT_WAIT="-o DPkg::Lock::Timeout=300"
-    if run apt-get $APT_WAIT update -q; then
+    # Sans heure du réseau, l'horloge est celle de la construction : des dépôts publiés
+    # depuis paraîtraient « pas encore valides ».
+    if [ "$dry" = 0 ] && [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != yes ]; then
+        APT_WAIT="$APT_WAIT -o Acquire::Check-Date=false"
+    fi
+    # Un dépôt injoignable n'empêche pas d'installer depuis les autres.
+    run apt-get $APT_WAIT update -q || echo "Un dépôt n'a pas pu être lu ; on installe depuis les autres."
+    # Les noms viennent du catalogue (en ligne) : seulement des noms de paquets Debian,
+    # et seulement ceux que les dépôts connaissent (un nom inconnu ferait tout échouer).
+    wanted=""
+    for p in $packages; do
+        if ! printf '%s' "$p" | grep -qE '^[a-z0-9][a-z0-9+.-]*$'; then
+            echo "nom de paquet refusé : $p"
+        elif [ "$dry" = 0 ] && ! apt-cache show "$p" >/dev/null 2>&1; then
+            echo "paquet inconnu des dépôts, laissé de côté : $p"
+        else
+            wanted="$wanted $p"
+        fi
+    done
+    packages="${wanted# }"
+    if [ -n "$packages" ]; then
         step 40 "Installation des logiciels…"
         export DEBIAN_FRONTEND=noninteractive
         if [ "$dry" = 1 ]; then
@@ -135,7 +155,7 @@ if [ -n "$packages" ]; then
             } 4>&1
         fi
     else
-        echo "Les dépôts sont injoignables (pas de réseau ?) : les logiciels s'installeront plus tard."
+        echo "Aucun des logiciels choisis n'est disponible (pas de réseau ?) : vous pourrez les ajouter plus tard."
     fi
 fi
 

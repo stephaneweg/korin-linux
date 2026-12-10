@@ -26,5 +26,7 @@ void setup_run (const char *const *argv);
 /* Pages construites par network.c et software.c. */
 GtkWidget *network_page_new (void);
 GtkWidget *software_page_new (void);
+/* Lit le catalogue en ligne (une fois ; la liste de l'image reste s'il ne répond pas). */
+void software_refresh (void);
 /* Remplit answers->packages avec ce qui est coché. */
 void software_collect (Answers *answers);

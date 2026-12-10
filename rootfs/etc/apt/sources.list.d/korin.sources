@@ -1,0 +1,7 @@
+# Le dépôt de Korin Linux : les apps de Korin (Arabesque, Koton, Claude Code…).
+# Le catalogue des logiciels de l'assistant est à côté : pi4/catalog.ini.
+Types: deb
+URIs: https://stephaneweg.github.io/korin-linux-packages/pi4
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/korin-linux.asc

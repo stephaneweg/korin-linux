@@ -6,6 +6,7 @@ need_root "$@"
 
 [ -d "$KERNEL_OUT/lib/modules" ] || { echo "noyau absent : lancer build-kernel.sh"; exit 1; }
 [ -d "$BUILD/apps-out/usr" ] || { echo "programmes Korin absents : lancer build-apps.sh"; exit 1; }
+ls "$BUILD"/debs/korin-*.deb >/dev/null 2>&1 || { echo "paquets des apps absents : lancer make-debs.sh"; exit 1; }
 
 # Paquets, par famille (noms vérifiés dans Trixie le 10/12/2026).
 PKGS=(
@@ -46,7 +47,7 @@ mmdebstrap \
     --customize-hook='bash "'"$REPO"'/tools/install-tree.sh" "'"$REPO"'/rootfs" "$1"' \
     --customize-hook='cp -a --no-preserve=ownership "'"$KERNEL_OUT"'/lib/modules" "$1/usr/lib/"' \
     --customize-hook='cp -a --no-preserve=ownership "'"$BUILD"'/apps-out/." "$1/"' \
-    --customize-hook='for d in ports-out claudecode-out; do [ ! -d "'"$BUILD"'/$d" ] || cp -a --no-preserve=ownership "'"$BUILD"'/$d/." "$1/"; done' \
+    --customize-hook='mkdir -p "$1/tmp/debs" && cp "'"$BUILD"'"/debs/*.deb "$1/tmp/debs/" && chroot "$1" dpkg -i /tmp/debs/*.deb && rm -rf "$1/tmp/debs"' \
     --customize-hook='chroot "$1" gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true' \
     --customize-hook='mkdir -p "$1/usr/share/plymouth/themes" && cp -r "'"$BUILD"'/plymouth-korin" "$1/usr/share/plymouth/themes/korin"' \
     --customize-hook='chroot "$1" /usr/lib/korin/setup-rootfs' \

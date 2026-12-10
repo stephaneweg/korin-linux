@@ -1,7 +1,11 @@
 /* Étape Logiciels : les choix de /usr/share/korin/setup/packages.ini, par catégories.
  * Chaque catégorie a une case qui coche ou décoche tout ce qu'elle contient (à moitié
  * cochée quand une partie seulement l'est) et se déplie pour choisir composant par
- * composant. */
+ * composant.
+ *
+ * La liste vient du catalogue en ligne (korin-linux-packages, pi4/catalog.ini) quand le
+ * réseau répond, sinon de la copie de l'image (/usr/share/korin/setup/packages.ini) :
+ * le même fichier, publié par tools/publish-repo.sh. */
 #include <string.h>
 
 #include "setup.h"
@@ -9,6 +13,7 @@
 #ifndef KORIN_DATADIR
 #define KORIN_DATADIR "/usr/share/korin"
 #endif
+#define CATALOG_URL "https://stephaneweg.github.io/korin-linux-packages/pi4/catalog.ini"
 
 typedef struct Category Category;
 
@@ -31,6 +36,9 @@ struct Category {
 
 static GPtrArray *choices;    /* de Choice */
 static GPtrArray *categories; /* de Category */
+static GtkWidget *list;       /* les catégories */
+static GtkWidget *source;     /* d'où vient la liste */
+static gboolean online;       /* catalogue en ligne déjà lu */
 
 /* La case de la catégorie suit ses composants : cochée, décochée ou à moitié. */
 static void
@@ -170,37 +178,25 @@ category_find (const char *id)
     return NULL;
 }
 
-GtkWidget *
-software_page_new (void)
+/* (Re)remplit la liste depuis un catalogue ; FALSE s'il est illisible (la liste reste). */
+static gboolean
+load_catalog (const char *path)
 {
-    GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
-    GtkWidget *title = gtk_label_new ("Logiciels");
-    GtkWidget *intro = gtk_label_new ("Cochez les logiciels à installer depuis Internet : une catégorie entière, ou "
-                                      "dépliez-la pour choisir. Vous pourrez en ajouter ou en retirer plus tard.");
-    GtkWidget *list = gtk_list_box_new ();
     g_autoptr (GKeyFile) kf = g_key_file_new ();
-    g_autofree char *path = g_build_filename (KORIN_DATADIR, "setup", "packages.ini", NULL);
-    g_autoptr (GError) err = NULL;
 
-    gtk_widget_add_css_class (title, "setup-title");
-    gtk_label_set_xalign (GTK_LABEL (title), 0);
-    gtk_label_set_xalign (GTK_LABEL (intro), 0);
-    gtk_label_set_wrap (GTK_LABEL (intro), TRUE);
-    gtk_box_append (GTK_BOX (box), title);
-    gtk_box_append (GTK_BOX (box), intro);
-
-    gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
-    gtk_widget_add_css_class (list, "setup-list");
-    choices = g_ptr_array_new ();
-    categories = g_ptr_array_new ();
-
-    if (!g_key_file_load_from_file (kf, path, G_KEY_FILE_NONE, &err)) {
-        g_autofree char *msg = g_strdup_printf ("Liste des logiciels illisible : %s", err->message);
-        gtk_box_append (GTK_BOX (box), gtk_label_new (msg));
-        return box;
-    }
-
+    if (!g_key_file_load_from_file (kf, path, G_KEY_FILE_NONE, NULL))
+        return FALSE;
     g_auto (GStrv) groups = g_key_file_get_groups (kf, NULL);
+    gboolean any = FALSE;
+    for (int i = 0; groups[i] && !any; i++)
+        any = g_key_file_has_key (kf, groups[i], "packages", NULL);
+    if (!any)
+        return FALSE;
+
+    gtk_list_box_remove_all (GTK_LIST_BOX (list));
+    g_ptr_array_set_size (choices, 0);
+    g_ptr_array_set_size (categories, 0);
+
     /* Les catégories d'abord, dans l'ordre du fichier ; « Autres » pour un logiciel sans catégorie. */
     for (int i = 0; groups[i]; i++) {
         if (!g_str_has_prefix (groups[i], "category:"))
@@ -248,10 +244,77 @@ software_page_new (void)
         if (g_getenv ("KORIN_SETUP_EXPAND"))
             toggle_expand (g_ptr_array_index (categories, i));
     }
+    return TRUE;
+}
+
+GtkWidget *
+software_page_new (void)
+{
+    GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
+    GtkWidget *title = gtk_label_new ("Logiciels");
+    GtkWidget *intro = gtk_label_new ("Cochez les logiciels à installer depuis Internet : une catégorie entière, ou "
+                                      "dépliez-la pour choisir. Vous pourrez en ajouter ou en retirer plus tard.");
+    g_autofree char *path = g_build_filename (KORIN_DATADIR, "setup", "packages.ini", NULL);
+
+    gtk_widget_add_css_class (title, "setup-title");
+    gtk_label_set_xalign (GTK_LABEL (title), 0);
+    gtk_label_set_xalign (GTK_LABEL (intro), 0);
+    gtk_label_set_wrap (GTK_LABEL (intro), TRUE);
+    gtk_box_append (GTK_BOX (box), title);
+    gtk_box_append (GTK_BOX (box), intro);
+
+    list = gtk_list_box_new ();
+    gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
+    gtk_widget_add_css_class (list, "setup-list");
+    choices = g_ptr_array_new ();
+    categories = g_ptr_array_new ();
+
+    source = gtk_label_new ("");
+    gtk_widget_add_css_class (source, "setup-row-sub");
+    gtk_label_set_xalign (GTK_LABEL (source), 0);
+    gtk_label_set_text (GTK_LABEL (source), load_catalog (path) ? "Liste de l'image (sans réseau)."
+                                                                : "Liste des logiciels illisible.");
 
     /* (la page entière défile : main.c) */
     gtk_box_append (GTK_BOX (box), list);
+    gtk_box_append (GTK_BOX (box), source);
     return box;
+}
+
+static void
+on_catalog_fetched (GObject *proc, GAsyncResult *res, gpointer data)
+{
+    g_autofree char *path = data;
+
+    if (g_subprocess_wait_check_finish (G_SUBPROCESS (proc), res, NULL) && load_catalog (path)) {
+        online = TRUE;
+        gtk_label_set_text (GTK_LABEL (source), "Catalogue en ligne de Korin Linux.");
+    } else {
+        gtk_label_set_text (GTK_LABEL (source), "Catalogue en ligne injoignable : liste de l'image.");
+    }
+    g_object_unref (proc);
+}
+
+void
+software_refresh (void)
+{
+    const char *dir = setup_dry_run () ? g_get_user_runtime_dir () : "/run/korin-setup";
+    const char *url = g_getenv ("KORIN_SETUP_CATALOG");
+
+    if (online)
+        return;
+    char *path = g_build_filename (dir, "catalog.ini", NULL);
+    gtk_label_set_text (GTK_LABEL (source), "Lecture du catalogue en ligne…");
+    /* (curl : le réseau vient d'être réglé à l'étape précédente ; 10 s au plus) */
+    GSubprocess *proc = g_subprocess_new (G_SUBPROCESS_FLAGS_STDOUT_SILENCE | G_SUBPROCESS_FLAGS_STDERR_SILENCE, NULL,
+                                          "curl", "-fsSL", "--max-time", "10", "-o", path,
+                                          url ? url : CATALOG_URL, NULL);
+    if (!proc) {
+        gtk_label_set_text (GTK_LABEL (source), "Liste de l'image (curl absent).");
+        g_free (path);
+        return;
+    }
+    g_subprocess_wait_check_async (proc, NULL, on_catalog_fetched, path);
 }
 
 void

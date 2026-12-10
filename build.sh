@@ -12,6 +12,8 @@ case "$step" in
     apps)       sudo bash "$here/tools/build-apps.sh" ;;
     ports)      sudo bash "$here/tools/build-ports.sh" ;;
     claudecode) bash "$here/tools/build-claudecode.sh" ;;
+    debs)       sudo bash "$here/tools/make-debs.sh" ;;
+    publish)    bash "$here/tools/publish-repo.sh" ;;
     rootfs)     sudo bash "$here/tools/build-rootfs.sh" ;;
     image)      sudo bash "$here/tools/build-image.sh" ;;
     nested)     bash "$here/tools/try-nested.sh" ;;
@@ -20,6 +22,7 @@ case "$step" in
         sudo bash "$here/tools/build-apps.sh"
         sudo bash "$here/tools/build-ports.sh"
         bash "$here/tools/build-claudecode.sh"
+        sudo bash "$here/tools/make-debs.sh"
         sudo bash "$here/tools/build-rootfs.sh"
         sudo bash "$here/tools/build-image.sh"
         ;;

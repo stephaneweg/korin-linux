@@ -24,4 +24,4 @@ chroot "$DEVROOT" sh -c "
     make -j$jobs bin/arabesque bin/koton bin/llm \$plugins
 "
 python3 -I "$REPO/tools/install-ports.py" "$DEVROOT/src/ports" "$BUILD/ports-out"
-file "$BUILD/ports-out/opt/korin/linux-ports/bin/koton"
+file "$BUILD/ports-out/korin-koton/opt/korin/linux-ports/bin/koton"

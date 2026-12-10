@@ -7,6 +7,7 @@ log="$BUILD/build-all.log"
 {
     bash "$REPO/tools/build-apps.sh" &&
     bash "$REPO/tools/build-ports.sh" &&
+    bash "$REPO/tools/make-debs.sh" &&
     bash "$REPO/tools/build-rootfs.sh" &&
     bash "$REPO/tools/build-image.sh"
 } > "$log" 2>&1
