@@ -13,7 +13,8 @@ Dans WSL (Ubuntu) ou sur un Linux x86-64. Le construit va dans `~/korin-build`, 
 ```sh
 sudo apt install mmdebstrap debian-archive-keyring qemu-user-binfmt gcc-aarch64-linux-gnu \
     device-tree-compiler mtools dosfstools libssl-dev libncurses-dev bc bison flex kmod cpio rsync \
-    meson ninja-build pkg-config libgtk-4-dev libgtk4-layer-shell-dev libwayland-dev wayland-protocols
+    meson ninja-build pkg-config libgtk-4-dev libgtk4-layer-shell-dev libwayland-dev wayland-protocols \
+    libnm-dev python3-pil fonts-dejavu-core
 ./build.sh            # noyau, programmes Korin, système Debian, image
 ```
 
