@@ -8,7 +8,8 @@ if [ ! -d "$KERNEL_SRC/.git" ]; then
 fi
 
 cd "$KERNEL_SRC"
-export ARCH=arm64 CROSS_COMPILE="$CROSS"
+# LOCALVERSION vide : sans lui, un arbre git ajoute « + » à la version (6.18.y-korin+).
+export ARCH=arm64 CROSS_COMPILE="$CROSS" LOCALVERSION=
 
 make bcm2711_defconfig
 scripts/kconfig/merge_config.sh -m .config "$REPO/config/kernel/korin.fragment"

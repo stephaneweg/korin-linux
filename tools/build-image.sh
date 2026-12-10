@@ -32,7 +32,8 @@ MTOOLS_SKIP_CHECK=1 mcopy -s -i "$boot_img" "$work/boot/"* ::/
 # --- Partition système ----------------------------------------------------
 mkdir -p "$ROOTFS/boot/firmware"
 used_mb=$(du -sm "$ROOTFS" | cut -f1)
-root_mb=$((used_mb * 13 / 10 + 400))
+# Juste un peu de marge : la partition s'agrandit à toute la carte au premier démarrage.
+root_mb=$((used_mb * 11 / 10 + 300))
 root_img="$work/root.img"
 rm -f "$root_img"
 mkfs.ext4 -q -L korin-root -d "$ROOTFS" "$root_img" "${root_mb}M"

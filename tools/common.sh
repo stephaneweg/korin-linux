@@ -27,7 +27,9 @@ ROOTFS="$BUILD/rootfs"
 
 # Image.
 IMAGE="$BUILD/korin-linux.img"
-BOOT_SIZE_MB=256
+# Partition de démarrage : le nécessaire (noyau ~25 Mo, firmware, dtb, overlays)
+# et la place d'un noyau de mise à jour.
+BOOT_SIZE_MB=128
 
 CROSS="aarch64-linux-gnu-"
 JOBS="$(nproc)"
