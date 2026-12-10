@@ -86,7 +86,16 @@ les apps Rust gardent egui (eframe natif).
 | E | Lecteur multimédia (celui d'Onyx : audio, vidéo, MIDI, FM) | C++, UIKit | rien | MediaKit sous Linux (FFmpeg/libvpx/dav1d de Debian), MIDI et FM de AudioKit |
 | E | Émulateurs (NES, GB, GBA, SNES, N64, NDS, 3DS, GC), Game Library | C++, EmuKit | bancs d'essai x86-64 sans écran | EmuKit compilé sur la couche GTK (il repose sur UIKit, AudioKit, AppKit) ; GpuKit/GLES pour N64 et GC |
 
-Ordre : A (déjà portés), puis B, D, C, E. Un kit qui manque sous Linux s'écrit une fois dans `linux-ports/common`
+| F | Fichiers (`src/apps/files`), Gestionnaire de tâches (`src/apps/taskman`) | C, C++ ; UIKit | rien | ce qui parle au système de Korin (volumes, montages, processus) réécrit pour Linux : GIO pour les volumes, `/proc` et signaux pour les tâches ; Fichiers remplacera alors Nautilus |
+| F | Windows 3.x (Win16, `src/apps/win16`) | C/C++, UIKit ; processeur 286/386 de MAME en C | marche sur le PC Korin (QEMU) | sur Linux le cœur de MAME (C pur) tourne aussi sur ARM ; le dessin passe par UIKit, donc par la couche GTK |
+| G | Google Drive dans `~/Google Drive` | — | Korin : `gdrivefs` et `oauthd`, application Google « Korin » (application de bureau) | **rclone** (`rclone mount`, Drive v3, lecture en flux et cache VFS) avec l'identifiant d'application de Korin ; connexion OAuth dans le navigateur (boucle locale 127.0.0.1) ; un service systemd de l'utilisateur monte le dossier à l'ouverture de session ; une case dans Réglages, plus tard dans l'assistant |
+
+Ordre : A (déjà portés), puis B, D, C, E, F, G.
+
+L'identifiant et le secret de l'application Google de Korin ne sont pas dans le dépôt de Korin OS (marques
+`@GOOGLE_CLIENT_ID@`, remplies à la construction depuis l'environnement, docs/OAUTH.md) : la construction de
+Korin Linux les prendra de même dans `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`. L'application non vérifiée est
+limitée à 100 utilisateurs (avertissement de Google à la connexion). Un kit qui manque sous Linux s'écrit une fois dans `linux-ports/common`
 et sert à toutes les apps qui l'appellent.
 
 ## Version x86-64
