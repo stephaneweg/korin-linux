@@ -21,13 +21,16 @@ PKGS=(
     pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils
     # Graphique : Wayland, Wayfire, GTK4, Mesa (V3D)
     wayfire xwayland mesa-vulkan-drivers libgl1-mesa-dri libgtk-4-1 libgtk4-layer-shell0
-    greetd fonts-dejavu-core adwaita-icon-theme xdg-user-dirs xdg-desktop-portal-wlr
+    plymouth greetd fonts-dejavu-core adwaita-icon-theme xdg-user-dirs xdg-desktop-portal-wlr
     # Premières applications
-    foot
+    gnome-console
     # GPIO et bus
     gpiod i2c-tools
 )
 INCLUDE="$(IFS=,; echo "${PKGS[*]}")"
+
+# Images de l'écran de démarrage (Plymouth), dessinées ici (python3-pil de l'hôte).
+python3 "$REPO/tools/make-plymouth-theme.py" "$BUILD/plymouth-korin"
 
 rm -rf "$ROOTFS"
 mkdir -p "$ROOTFS"
@@ -41,6 +44,7 @@ mmdebstrap \
     --customize-hook='bash "'"$REPO"'/tools/install-tree.sh" "'"$REPO"'/rootfs" "$1"' \
     --customize-hook='cp -a "'"$KERNEL_OUT"'/lib/modules" "$1/usr/lib/"' \
     --customize-hook='cp -a "'"$BUILD"'/apps-out/." "$1/"' \
+    --customize-hook='mkdir -p "$1/usr/share/plymouth/themes" && cp -r "'"$BUILD"'/plymouth-korin" "$1/usr/share/plymouth/themes/korin"' \
     --customize-hook='chroot "$1" /usr/lib/korin/setup-rootfs' \
     --customize-hook='rm -f "$1/usr/lib/korin/setup-rootfs"' \
     "$SUITE" "$ROOTFS" "$MIRROR"

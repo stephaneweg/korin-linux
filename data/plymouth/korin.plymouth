@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Korin
+Description=Écran de démarrage de Korin Linux : le losange, cinq étapes qui s'allument, une barre.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/korin
+ScriptFile=/usr/share/plymouth/themes/korin/korin.script

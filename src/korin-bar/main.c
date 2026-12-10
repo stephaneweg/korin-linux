@@ -80,7 +80,7 @@ spawn (const char *cmd)
 static void
 act_terminal (GSimpleAction *a, GVariant *p, gpointer data)
 {
-    spawn ("foot");
+    spawn ("kgx");
 }
 
 static void

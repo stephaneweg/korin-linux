@@ -2,6 +2,8 @@
 arm_64bit=1
 kernel=kernel8.img
 arm_boost=1
+# Pas d'arc-en-ciel du firmware : l'écran de démarrage est celui de Plymouth.
+disable_splash=1
 
 # Vidéo et GPU : KMS de VC4 (HDMI) et V3D ; écrans DSI et caméras détectés.
 dtoverlay=vc4-kms-v3d

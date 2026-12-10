@@ -6,6 +6,9 @@
 CONFIG_LOCALVERSION="-korin"
 # CONFIG_LOCALVERSION_AUTO is not set
 
+# Pas de logo au démarrage (les framboises) : l'écran est celui de Plymouth.
+# CONFIG_LOGO is not set
+
 # --- Ce qu'on garde et qu'on veut sûr --------------------------------------
 # Vidéo, GPU : KMS de VC4 (HDMI) et V3D (rendu 3D).
 CONFIG_DRM=y

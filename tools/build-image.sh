@@ -21,7 +21,9 @@ done
 cp "$FIRMWARE_DIR"/* "$work/boot/"
 cp -r "$KERNEL_OUT/boot/." "$work/boot/"
 cp "$REPO/config/boot/config.txt" "$work/boot/"
-echo "console=serial0,115200 console=tty1 root=PARTUUID=$DISK_ID-02 rootfstype=ext4 rootwait fsck.repair=yes quiet loglevel=3" \
+# Démarrage silencieux : les messages vont à la console série et à tty3 (la dernière
+# console= devient /dev/console) ; l'écran ne montre que Plymouth, sans framboises.
+echo "console=serial0,115200 console=tty3 root=PARTUUID=$DISK_ID-02 rootfstype=ext4 rootwait fsck.repair=yes quiet splash loglevel=0 systemd.show_status=false udev.log_level=0 vt.global_cursor_default=0 logo.nologo plymouth.ignore-serial-consoles" \
     > "$work/boot/cmdline.txt"
 
 boot_img="$work/boot.img"

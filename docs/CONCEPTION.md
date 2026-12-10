@@ -26,7 +26,7 @@ GPU V3D, écran DSI, caméra CSI, GPIO, I2C, SPI, UART, périphériques USB, ext
 | Barre de menus | `korin-bar`, C + GTK4 + gtk4-layer-shell : bouton « Korin », menus de l'app active, horloge, zone de notification |
 | Vue d'ensemble | Plugin Wayfire en C++ (miniatures vivantes, bureaux virtuels) + dash et lanceur en GTK4, sur Super |
 | Thème | Jetons de couleurs de Korin (Givre, Onyx Noir…) traduits en CSS GTK4 |
-| Fenêtres | Le style « plat » de Korin (barre de titre de 28 px, boutons 24 × 20, fermer rouge au survol, coins de 8 px) : `data/themes/windows.css` pour GTK3 et GTK4, `/etc/xdg/foot/foot.ini` pour le terminal ; un plugin de décoration Wayfire le donnera aux autres |
+| Fenêtres | Le style « plat » de Korin (barre de titre de 28 px, boutons 24 × 20, fermer rouge au survol, coins de 8 px) : `data/themes/windows.css` pour GTK3 et GTK4, le terminal (GNOME Console, GTK4) suit le même `gtk.css` ; un plugin de décoration Wayfire le donnera aux autres |
 | Connexion | greetd ; au premier démarrage l'assistant, puis la session de l'utilisateur (ouverte seule s'il l'a choisi) ; écran de connexion GTK4 et Plymouth plus tard |
 
 ### Premier démarrage

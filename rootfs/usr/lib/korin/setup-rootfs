@@ -28,6 +28,9 @@ for k in /usr/lib/modules/*; do depmod -a "$(basename "$k")"; done
 # --- Groupes du matériel (GPIO, I2C, SPI) et leurs règles udev ---------------
 for g in gpio i2c spi; do getent group "$g" >/dev/null || groupadd --system "$g"; done
 
+# --- Écran de démarrage (sans initramfs : Plymouth démarre avec le système) ----
+plymouth-set-default-theme korin
+
 # --- Services ---------------------------------------------------------------
 # SSH est installé mais éteint : il s'active à la main (systemctl enable --now ssh).
 systemctl enable greetd NetworkManager bluetooth zramswap systemd-timesyncd korin-firstboot
