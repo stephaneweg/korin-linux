@@ -44,9 +44,9 @@ mmdebstrap \
     --keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
     --include="$INCLUDE" \
     --customize-hook='bash "'"$REPO"'/tools/install-tree.sh" "'"$REPO"'/rootfs" "$1"' \
-    --customize-hook='cp -a "'"$KERNEL_OUT"'/lib/modules" "$1/usr/lib/"' \
-    --customize-hook='cp -a "'"$BUILD"'/apps-out/." "$1/"' \
-    --customize-hook='for d in ports-out claudecode-out; do [ ! -d "'"$BUILD"'/$d" ] || cp -a "'"$BUILD"'/$d/." "$1/"; done' \
+    --customize-hook='cp -a --no-preserve=ownership "'"$KERNEL_OUT"'/lib/modules" "$1/usr/lib/"' \
+    --customize-hook='cp -a --no-preserve=ownership "'"$BUILD"'/apps-out/." "$1/"' \
+    --customize-hook='for d in ports-out claudecode-out; do [ ! -d "'"$BUILD"'/$d" ] || cp -a --no-preserve=ownership "'"$BUILD"'/$d/." "$1/"; done' \
     --customize-hook='chroot "$1" gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true' \
     --customize-hook='mkdir -p "$1/usr/share/plymouth/themes" && cp -r "'"$BUILD"'/plymouth-korin" "$1/usr/share/plymouth/themes/korin"' \
     --customize-hook='chroot "$1" /usr/lib/korin/setup-rootfs' \

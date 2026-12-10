@@ -40,6 +40,10 @@ autologin="$(get autologin)"
 packages="$(get packages)"
 
 [ -n "$login" ] && [ -n "$PASSWORD" ] || { echo "réponses incomplètes"; exit 1; }
+# Une seule fois : l'assistant (_korin-setup) le lance en root par sudo ; une fois la
+# configuration faite, ce droit disparaît (fin de ce script) et ce verrou reste.
+done_mark=/var/lib/korin/setup-done
+if [ "$dry" = 0 ] && [ -e "$done_mark" ]; then echo "premier démarrage déjà fait"; exit 1; fi
 
 # --- Langue -----------------------------------------------------------------
 step 5 "Langue : $locale"
@@ -161,6 +165,11 @@ $initial
 EOF
 # Le journal de démarrage sur la partition FAT ne sert plus.
 run systemctl disable korin-bootlog.timer
+# Les droits de l'assistant disparaissent ; son compte reste verrouillé, sans session.
+if [ "$dry" = 0 ]; then
+    mkdir -p "$(dirname "$done_mark")" && touch "$done_mark"
+    rm -f /etc/sudoers.d/korin-setup /etc/polkit-1/rules.d/50-korin-setup.rules /etc/tmpfiles.d/korin-setup.conf
+fi
 
 [ "$dry" = 1 ] || rm -f "$answers"
 step 100 "Terminé"

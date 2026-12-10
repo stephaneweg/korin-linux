@@ -1,18 +1,19 @@
 #!/bin/sh
-# Session de l'assistant de premier démarrage, lancée par greetd en root :
-# Wayfire sans raccourcis ni lanceur, le fond Korin et korin-setup seuls.
-# Le fichier de configuration est copié dans /run : l'assistant y écrit la
-# disposition du clavier, que Wayfire applique aussitôt.
+# Session de l'assistant de premier démarrage, lancée par greetd sous le compte
+# système _korin-setup (Wayfire refuse de tourner en root) : Wayfire sans
+# raccourcis ni lanceur, le fond Korin et korin-setup seuls. setup-apply, qui
+# applique les choix, passe en root par sudo (setup-apply-root).
+# Le fichier de configuration est copié dans /run/korin-setup (tmpfiles.d) :
+# l'assistant y écrit la disposition du clavier, que Wayfire applique aussitôt.
 
 dir=/run/korin-setup
-mkdir -p "$dir"
-chmod 700 "$dir"
 cp /etc/korin/setup-wayfire.ini "$dir/wayfire.ini"
 
 export XDG_SESSION_TYPE=wayland
 export XDG_CURRENT_DESKTOP=Korin:wlroots
 export GDK_BACKEND=wayland
 export KORIN_SETUP_WAYFIRE_INI="$dir/wayfire.ini"
+export KORIN_SETUP_APPLY=/usr/lib/korin/setup-apply-root
 
 # (ses messages dans /run/korin-setup/wayfire.log : korin-boot.log les reprend)
 exec wayfire -c "$dir/wayfire.ini" > "$dir/wayfire.log" 2>&1

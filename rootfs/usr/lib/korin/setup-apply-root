@@ -1,0 +1,4 @@
+#!/bin/sh
+# L'assistant (korin-setup, sous _korin-setup) lance setup-apply en root par sudo
+# (/etc/sudoers.d/korin-setup) ; le mot de passe passe sur l'entrée standard.
+exec sudo -n /usr/lib/korin/setup-apply "$@"

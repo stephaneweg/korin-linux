@@ -1,0 +1,10 @@
+// L'assistant de premier démarrage (compte _korin-setup) : le Wi-Fi par NetworkManager
+// et le redémarrage final, sans mot de passe. setup-apply efface ce fichier à la fin.
+polkit.addRule(function (action, subject) {
+    if (subject.user == "_korin-setup" &&
+        (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 ||
+         action.id.indexOf("org.freedesktop.login1.reboot") == 0 ||
+         action.id.indexOf("org.freedesktop.login1.power-off") == 0)) {
+        return polkit.Result.YES;
+    }
+});

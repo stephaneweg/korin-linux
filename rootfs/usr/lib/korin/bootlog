@@ -20,6 +20,7 @@ out=/boot/firmware/korin-boot.log
     echo
     echo "=== Session de l'assistant (Wayfire) ==="
     tail -n 80 /run/korin-setup/wayfire.log 2>&1
+    echo; journalctl -b -u greetd --no-pager -n 30 2>&1
     echo
     echo "=== greetd, PAM, logind ==="
     ls -l /run/user 2>&1; loginctl list-sessions --no-pager 2>&1

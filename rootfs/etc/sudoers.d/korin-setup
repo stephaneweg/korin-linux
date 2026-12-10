@@ -1,0 +1,4 @@
+# L'assistant de premier démarrage tourne sous _korin-setup (Wayfire refuse root) ;
+# seul setup-apply, qui applique ses choix, passe en root. setup-apply efface ce
+# fichier à la fin, et refuse de tourner une deuxième fois.
+_korin-setup ALL=(root) NOPASSWD: /usr/lib/korin/setup-apply
