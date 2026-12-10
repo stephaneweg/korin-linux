@@ -27,6 +27,21 @@ logiciels à installer, et redémarre sur la session de ce compte.
 `./build.sh` (sans argument) ne fait pas l'essai : `tools/try-setup.sh` montre l'assistant à blanc dans WSLg,
 `tools/try-qemu.sh` démarre l'image dans QEMU (console série seulement).
 
+## Paquets et catalogue
+
+Les apps de Korin (Arabesque, Koton, Claude Code) sont des paquets `.deb` du dépôt apt de Korin Linux,
+[korin-linux-packages](https://github.com/stephaneweg/korin-linux-packages) (GitHub Pages, un dossier par
+plateforme : `pi4/`, `x86_64/`). L'image les installe et connaît ce dépôt (`/etc/apt/sources.list.d/korin.sources`) :
+`apt upgrade` les met à jour. L'assistant lit le catalogue en ligne (`pi4/catalog.ini`) quand le réseau répond,
+sinon la copie de l'image ; c'est le même fichier, `data/setup/packages.ini`.
+
+```sh
+tools/make-key.sh                 # une fois : la clé de signature, dans ~/.korin-linux-key (à sauvegarder)
+./build.sh debs                   # les .deb (versions : packages/versions.ini, à augmenter à chaque changement)
+./build.sh publish                # dans ../korin-linux-packages/pi4 : pool, index signés, catalog.ini
+cd ../korin-linux-packages && git add -A && git commit -m "…" && git push
+```
+
 ## Mettre au point le bureau
 
 `./build.sh nested` ouvre la session Korin dans une fenêtre (Wayfire imbriqué, sous WSLg), avec la barre
