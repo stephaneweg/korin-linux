@@ -69,9 +69,10 @@ protocole `wlr-foreign-toplevel-management` (plugin `foreign-toplevel` de Wayfir
 Demandées le 10/12/2026. Korin OS a déjà une couche de portage Linux, `linux-ports/` de son dépôt : UIKit sur
 GTK4 (`common/uikit_gtk.cpp`), AudioKit sur FluidSynth, chemins `HOME:/` vers `~/Korin`, GL par EGL. Les apps y
 compilent leurs sources de `src/apps/<app>` sans changement (`-Dmain=kport_app_main` et un `linux_main.cpp`).
-Elle est construite et essayée sur Fedora x86-64 seulement. Korin Linux la reprend telle quelle : les ports
-restent dans le dépôt de Korin OS (une seule couche pour Fedora, Debian, arm64 et x86-64), et Korin Linux les
-construit pour arm64 dans son devroot et en fait des paquets `.deb`. Les apps C++ restent sur cette couche GTK,
+Elle est construite et essayée sur Fedora x86-64 seulement. Korin Linux la reprend : **les apps portées vont
+dans ce dépôt, dans `srcs/`** (choix de l'utilisateur, 10/12/2026), avec la couche commune (`srcs/common`, de
+`linux-ports/common`) et les sources de chaque app (`srcs/<app>`, de `src/apps/<app>` de Korin OS). Korin Linux
+les construit pour arm64 dans son devroot et en fait des paquets `.deb`. Les apps C++ restent sur cette couche GTK,
 les apps Rust gardent egui (eframe natif).
 
 | Lot | Apps | Langage, toolkit | Ce qui existe | Ce qui manque |
