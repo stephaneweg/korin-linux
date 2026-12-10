@@ -18,5 +18,5 @@ timeout "$secs" qemu-system-aarch64 -M raspi4b -m 2G -nographic \
     -dtb "$KERNEL_OUT/boot/bcm2711-rpi-4-b.dtb" \
     -append "console=ttyAMA1,115200 console=ttyAMA0,115200 root=/dev/mmcblk1p2 rootfstype=ext4 rootwait plymouth.ignore-serial-consoles ${KORIN_QEMU_APPEND:-}" \
     -sd "$copy" > "$BUILD/qemu.log" 2>&1 || true
-rm -f "$copy"
+[ -n "${KORIN_QEMU_KEEP:-}" ] && echo "carte gardée : $copy" || rm -f "$copy"
 tail -40 "$BUILD/qemu.log"

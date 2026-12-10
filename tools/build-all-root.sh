@@ -1,11 +1,12 @@
 #!/bin/bash
 # Programmes, système et image à la suite (en root), journal dans $BUILD/build-all.log.
-# Le noyau se construit avant, sans root : tools/build-kernel.sh.
+# Le noyau et Claude Code se construisent avant, sans root : tools/build-kernel.sh, tools/build-claudecode.sh.
 . "$(dirname "$0")/common.sh"
 need_root "$@"
 log="$BUILD/build-all.log"
 {
     bash "$REPO/tools/build-apps.sh" &&
+    bash "$REPO/tools/build-ports.sh" &&
     bash "$REPO/tools/build-rootfs.sh" &&
     bash "$REPO/tools/build-image.sh"
 } > "$log" 2>&1

@@ -1,0 +1,26 @@
+# greetd pour Korin Linux : remplace celui de Debian, qui démarre après
+# plymouth-quit-wait.service. Ici, c'est greetd qui fait partir Plymouth (en
+# gardant son image jusqu'à ce que la session s'affiche) : attendre que Plymouth
+# soit parti serait un interblocage, l'écran de démarrage resterait pour toujours.
+# (comme gdm : After=plymouth-start, Conflicts=plymouth-quit)
+[Unit]
+Description=Greeter daemon
+After=systemd-user-sessions.service plymouth-start.service getty@tty7.service
+Conflicts=getty@tty7.service plymouth-quit.service
+OnFailure=plymouth-quit.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/greetd
+ExecStartPost=-/usr/bin/plymouth quit --retain-splash
+IgnoreSIGPIPE=no
+SendSIGHUP=yes
+TimeoutStopSec=30s
+KeyringMode=shared
+Restart=always
+RestartSec=1
+StartLimitBurst=5
+StartLimitInterval=30
+
+[Install]
+Alias=display-manager.service

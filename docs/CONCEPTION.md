@@ -70,15 +70,18 @@ Demandées le 10/12/2026. Korin OS a déjà une couche de portage Linux, `linux-
 GTK4 (`common/uikit_gtk.cpp`), AudioKit sur FluidSynth, chemins `HOME:/` vers `~/Korin`, GL par EGL. Les apps y
 compilent leurs sources de `src/apps/<app>` sans changement (`-Dmain=kport_app_main` et un `linux_main.cpp`).
 Elle est construite et essayée sur Fedora x86-64 seulement. Korin Linux la reprend : **les apps portées vont
-dans ce dépôt, dans `srcs/`** (choix de l'utilisateur, 10/12/2026), avec la couche commune (`srcs/common`, de
-`linux-ports/common`) et les sources de chaque app (`srcs/<app>`, de `src/apps/<app>` de Korin OS). Korin Linux
-les construit pour arm64 dans son devroot et en fait des paquets `.deb`. Les apps C++ restent sur cette couche GTK,
+dans ce dépôt, dans `srcs/`** (choix de l'utilisateur, 10/12/2026). `srcs/` garde l'arborescence de Korin OS
+(`srcs/linux-ports/common`, `srcs/src/apps/<app>`, `srcs/src/kits`…) : le Makefile de `linux-ports` et la recherche
+des données (`<bin>/../..`) marchent sans changement. `tools/sync-korin-srcs.sh` la remet à jour depuis Korin OS
+(révision dans `srcs/KORIN_REVISION`) : on corrige dans Korin OS, pas dans `srcs/`. `tools/build-ports.sh` compile
+pour arm64 dans le devroot, `tools/install-ports.py` range sous `/opt/korin` (lanceurs, `.desktop` au nom de
+l'app-id, icônes de Korin) ; plus tard en paquets `.deb`. Les apps C++ restent sur cette couche GTK,
 les apps Rust gardent egui (eframe natif).
 
 | Lot | Apps | Langage, toolkit | Ce qui existe | Ce qui manque |
 |---|---|---|---|---|
-| A | Arabesque, Koton | C++, UIKit | port Linux x86-64 (`linux-ports/`) | construire sur Debian arm64, paquets |
-| A | Claude Code (l'app Korin) | Rust, egui | hôte Linux (`cargo` feature `dev`, eframe) ; elle pilote la CLI officielle `claude` | paquet, avec la CLI `claude` arm64 |
+| A | Arabesque, Koton | C++, UIKit | **fait (10/12)** : arm64 dans l'image ; `--render` d'Arabesque identique au x86 | essai à l'écran sur le Pi, paquets `.deb` |
+| A | Claude Code (l'app Korin) | Rust, egui | **fait (10/12)** : `tools/build-claudecode.sh` (Rust croisé, glibc du devroot) ; le lanceur installe la CLI officielle au premier usage | essai à l'écran sur le Pi, paquet `.deb` |
 | B | Cortex | Rust, egui | hôte de bureau (feature `desktop`, eframe + rfd) | paquet |
 | C | Letters, Sheet, Base, Slides, Cardfile | C++, UIKit | rien | DocumentKit, PrinterKit, ArchiveKit (et DbKit pour Base) sous Linux ; une dizaine de fonctions `ui_*` par app |
 | C | Paint | C++, UIKit | rien | PrinterKit, quelques `ui_*` |

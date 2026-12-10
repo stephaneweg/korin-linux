@@ -18,6 +18,12 @@ out=/boot/firmware/korin-boot.log
     echo "=== Écrans (DRM) ==="
     ls -l /dev/dri 2>&1
     echo
+    echo "=== Session de l'assistant (Wayfire) ==="
+    tail -n 80 /run/korin-setup/wayfire.log 2>&1
+    echo
+    echo "=== greetd, PAM, logind ==="
+    ls -l /run/user 2>&1; loginctl list-sessions --no-pager 2>&1
+    echo
     echo "=== journalctl -b ==="
     journalctl -b --no-pager -o short-monotonic
 } > "$out.tmp" 2>&1
