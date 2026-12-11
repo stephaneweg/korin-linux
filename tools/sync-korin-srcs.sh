@@ -33,7 +33,7 @@ paths=(
     src/apps/arabesque src/apps/koton src/bin/llm src/apps/fmtracker/ins skel/sd0/res/lang
     # les émulateurs (NES, Game Boy, SNES, GBA) : leur cœur C++ et main.cpp, sur EmuKit (src/kits/emukit/emukit.c,
     # compilé dans libkorin-emukit.so par linux-ports : make emus)
-    src/kits/emukit src/inc/pad.inc src/apps/nesemu src/apps/gbemu src/apps/snesemu src/apps/gbaemu src/apps/ndsemu src/apps/n3dsemu src/apps/gcemu
+    src/kits/emukit src/inc/pad.inc src/apps/nesemu src/apps/gbemu src/apps/snesemu src/apps/gbaemu src/apps/ndsemu src/apps/n3dsemu src/apps/gcemu src/apps/n64emu src/kits/gpukit
     # Game Library (le lanceur des émulateurs) : son main.cpp, sur UIKit des ports
     src/apps/gamelib src/inc/gamepad.h
     # Claude Code : le frontal egui (egui-korin : dépendance par chemin, même hors de Korin)

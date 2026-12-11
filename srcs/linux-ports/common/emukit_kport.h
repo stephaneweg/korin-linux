@@ -19,7 +19,7 @@ extern "C" {
 /* les appels systeme de Korin que fait le kit (numeros propres a cette couche) */
 enum {
 	SYS_EXIT = 1, SYS_LIB_OPEN, SYS_PRINT, SYS_SLEEP, SYS_YIELD, SYS_TIME_MS, SYS_VM_MAP,
-	SYS_THREAD_CREATE_EX, SYS_THREAD_EXIT, SYS_THREAD_JOIN,
+	SYS_THREAD_CREATE_EX, SYS_THREAD_EXIT, SYS_THREAD_JOIN, SYS_VM_UNMAP,	/* (SYS_VM_UNMAP : GpuKit, gpukit_kport.h) */
 };
 long kport_emu_sys (long n, long a, long b, long c, long d, long e, long f);
 #define korin_sys6(n, a, b, c, d, e, f) kport_emu_sys ((n), (long) (a), (long) (b), (long) (c), (long) (d), (long) (e), (long) (f))

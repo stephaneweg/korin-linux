@@ -253,11 +253,11 @@ KGPLB   := $(shell pkg-config --libs korin-gamepad)
 KGPRL   := -Wl,-rpath-link,$(shell pkg-config --variable=libdir korin-gamepad)
 endif
 EK_PIC  := $(patsubst %,$(B)/pic/common/%.o,uikit_gtk audiokit_fluid korin_paths korin_thread korin_sys emukit_kport kport_pads glkit_egl $(WL_PROTO)) \
-	$(B)/pic/emukit.o
+	$(B)/pic/emukit.o $(B)/pic/gpukit.o $(B)/pic/gkgl.o
 # (les coeurs : comme tools/emu/build.sh, -O3 sans erreurs de calcul a guetter)
 EMU_F   := $(COMMON) $(APPF) -O3 -fno-math-errno -fno-trapping-math -I$(EK)/include
 
-emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS)) bin/n3dsemu bin/gcemu bin/gamelib
+emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS)) bin/n3dsemu bin/gcemu bin/n64emu bin/gamelib
 
 $(GEN)/emukit_abi.h: $(EK)/emukit.abi $(ROOT)/tools/kits/abi2c.py
 	@mkdir -p $(GEN)
@@ -272,6 +272,17 @@ $(B)/pic/common/%.o: $(GEN)/%.c
 $(B)/pic/common/glkit_egl.o: common/glkit_egl.cpp $(HDRS) $(ROOT)/tools/mesa/armgl/armgl.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(COMMON) $(SHIMF) -I$(ROOT)/tools/mesa/armgl -fPIC -c $< -o $@
+# (GpuKit : la version C du PC, src/kits/gpukit/gpukit.c, et son rendu par GlKit, gl/gkgl.c : le N64)
+GK      := $(SRC)/kits/gpukit
+$(GEN)/gpukit_abi.h: $(GK)/gpukit.abi $(ROOT)/tools/kits/abi2c.py
+	@mkdir -p $(GEN)
+	python3 -I $(ROOT)/tools/kits/abi2c.py $< $(GEN) --arch x86_64 --const $(GK)/gpukit.inc
+$(B)/pic/gpukit.o: $(GK)/gpukit.c common/gpukit_kport.h
+	@mkdir -p $(dir $@)
+	$(CC) $(OPT) -g0 -fPIC -std=gnu11 -DKPORT_GPUKIT -Icommon -w -c $< -o $@
+$(B)/pic/gkgl.o: $(GK)/gl/gkgl.c $(GEN)/gpukit_abi.h $(ROOT)/tools/mesa/armgl/armgl.h
+	@mkdir -p $(dir $@)
+	$(CC) $(OPT) -g0 -fPIC -std=gnu11 -I$(GEN) -I$(ROOT)/tools/mesa/armgl -I$(GK)/gl -w -c $< -o $@
 $(B)/pic/emukit.o: $(EK)/emukit.c common/emukit_kport.h
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) -g0 -fPIC -std=gnu11 -fvisibility=hidden -DKPORT_EMUKIT -Icommon -Wall -Wno-unused-function -c $< -o $@
@@ -315,6 +326,21 @@ $(B)/n3dsemu/%.o: $(N3)/%.S
 	@mkdir -p $(dir $@)
 	$(CC) -c $< -o $@
 bin/n3dsemu: $(N3_OBJ) bin/libkorin-emukit.so
+	@mkdir -p bin
+	$(CXX) $(OPT) -pthread $(filter %.o,$^) -Lbin -lkorin-emukit '-Wl,-rpath,$$ORIGIN' $(KGPRL) $(GLLB) -o $@
+	strip $@
+
+# ---- Nintendo 64 (src/apps/n64emu) : le coeur C++ (-DN64_CPP : n64emu.asm, le N64 du Pi sous Korin, est en FASMARM) et
+# son recompilateur (A64 sur le Pi, x86-64 sur le PC) ; les images par GpuKit sur GlKit (-DN64_GPUKIT : le GPU, Mesa),
+# sinon le rendu logiciel (bas3d.h)
+N64     := $(SRC)/apps/n64emu
+N64_F   := $(COMMON) -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -w -O2 -ffp-contract=off -DN64_CPP \
+	-DN64_GPUKIT -I$(EK)/include -I$(GEN) -I$(GK)/gl -I$(N64)
+N64_OBJ := $(patsubst $(N64)/%.cpp,$(B)/n64emu/%.o,$(wildcard $(N64)/*.cpp $(N64)/n64/*.cpp))
+$(B)/n64emu/%.o: $(N64)/%.cpp $(GEN)/emukit_abi.h $(GEN)/gpukit_abi.h $(wildcard $(N64)/*.h $(N64)/n64/*.h)
+	@mkdir -p $(dir $@)
+	$(CXX) $(N64_F) -c $< -o $@
+bin/n64emu: $(N64_OBJ) bin/libkorin-emukit.so
 	@mkdir -p bin
 	$(CXX) $(OPT) -pthread $(filter %.o,$^) -Lbin -lkorin-emukit '-Wl,-rpath,$$ORIGIN' $(KGPRL) $(GLLB) -o $@
 	strip $@

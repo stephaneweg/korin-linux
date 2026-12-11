@@ -275,6 +275,8 @@ int armgl_swap (void *surface)
 }
 void armgl_finish (void) { glFinish (); }
 void *armgl_proc (const char *name) { return (void *) eglGetProcAddress (name); }
+// (gkgl.c : ce qui rend, pour « n64emu : rendu par ... » ; sous Korin PC, le pilote i915)
+const char *korin_i915_describe (void) { static char d[160]; const char *r = (const char *) glGetString (GL_RENDERER); snprintf (d, sizeof d, "GpuKit par OpenGL ES (%s)", r ? r : "?"); return d; }
 int armgl_lost (void) { return 0; }
 long armgl_jobs (void) { return 0; }
 unsigned armgl_first_phys (void) { return 0; }

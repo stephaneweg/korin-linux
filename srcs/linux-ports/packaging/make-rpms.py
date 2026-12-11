@@ -162,6 +162,16 @@ APPS = {
         'req': {'fluidsynth-libs': '*', 'libglvnd-egl': '*', 'libglvnd-gles': '*', 'libzstd': '*'},
         'categories': 'Game;Emulator;', 'exec': 'gcemu %f',
     },
+    'n64emu': {
+        'summary': "Nintendo 64 : l'émulateur Nintendo 64 de Korin OS (GTK 4, EmuKit, OpenGL ES 3)",
+        'desc': "Joue les ROM .z64, .n64 et .v64 : le R4300 recompilé (AArch64 sur le Pi, x86-64 sur le PC), les images "
+                "par GpuKit sur OpenGL ES 3 (Mesa), sinon le rendu logiciel. Manettes et clavier comme sous Korin OS.",
+        'name': 'Nintendo 64', 'mime': '',
+        'bins': ['linux-ports/bin/n64emu', 'linux-ports/bin/libkorin-emukit.so'],
+        'trees': ['src/apps/n64emu/lang', 'skel/sd0/res/lang'],
+        'req': {'fluidsynth-libs': '*', 'libglvnd-egl': '*', 'libglvnd-gles': '*'},
+        'categories': 'Game;Emulator;', 'exec': 'n64emu %f',
+    },
     'gamelib': {
         'summary': "Game Library : la bibliothèque de jeux de Korin OS (GTK 4), le lanceur des émulateurs",
         'desc': "Les jeux de ~/Korin/roms et des dossiers ajoutés, par console, avec leur image ; un double-clic les lance avec "

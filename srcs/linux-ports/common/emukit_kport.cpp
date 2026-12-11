@@ -36,7 +36,7 @@ void kport_pads_start (void);		// kport_pads.cpp
 
 enum {
 	SYS_EXIT = 1, SYS_LIB_OPEN, SYS_PRINT, SYS_SLEEP, SYS_YIELD, SYS_TIME_MS, SYS_VM_MAP,
-	SYS_THREAD_CREATE_EX, SYS_THREAD_EXIT, SYS_THREAD_JOIN,
+	SYS_THREAD_CREATE_EX, SYS_THREAD_EXIT, SYS_THREAD_JOIN, SYS_VM_UNMAP,	// (VM_MAP = 7, VM_UNMAP = 11 : gpukit_kport.h)
 };
 
 #define MAX_THREADS 16
@@ -71,6 +71,8 @@ extern "C" long kport_emu_sys (long n, long a, long b, long c, long d, long e, l
 	case SYS_SLEEP: usleep ((useconds_t) a * 1000); return 0;
 	case SYS_YIELD: sched_yield (); return 0;
 	case SYS_TIME_MS: return (long) (kport_emu_now () / 1000);
+	case SYS_VM_UNMAP:
+		return munmap ((void *) a, (size_t) b);
 	case SYS_VM_MAP:
 	{
 		void *p = mmap (0, (size_t) b, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -173,3 +175,6 @@ extern "C" int emukit_kit_open (void)
 	kport_pads_start ();
 	return 1;
 }
+
+// GpuKit (gpukit.c, dans cette bibliotheque) : toujours la
+extern "C" int gpukit_kit_open (void) { return 1; }

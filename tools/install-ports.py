@@ -18,7 +18,7 @@ import os
 import shutil
 import sys
 
-APPS = ['arabesque', 'koton', 'nesemu', 'gbemu', 'snesemu', 'gbaemu', 'ndsemu', 'n3dsemu', 'gcemu', 'gamelib']
+APPS = ['arabesque', 'koton', 'nesemu', 'gbemu', 'snesemu', 'gbaemu', 'ndsemu', 'n3dsemu', 'gcemu', 'n64emu', 'gamelib']
 COMMON = 'korin-ports-common'
 
 
