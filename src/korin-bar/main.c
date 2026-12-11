@@ -1,8 +1,9 @@
 /* korin-bar : la barre de menus de Korin Linux.
  * À gauche le bouton « ◆ Korin » et le nom de l'application active ; à droite la
- * zone d'état (son, réseau, heure ; un clic : les réglages rapides, quick.c). Étape 1 : le bouton ouvre un menu (terminal, fin de session) ; il
- * basculera la vue d'ensemble à l'étape 2, et les menus des applications viendront
- * à l'étape 3 (docs/CONCEPTION.md). */
+ * zone d'état (son, réseau, heure ; un clic : les réglages rapides, quick.c). Le bouton bascule la vue d'ensemble
+ * (clic droit : son menu). Après le nom, les menus de l'application active, comme sous Korin OS, quand elle les publie
+ * sur le bus de session sous org.korin.Menus.<app-id> (org.gtk.Menus et org.gtk.Actions, /org/korin/Menus : les apps
+ * de Korin OS portées, par uikit_gtk) ; sinon, le nom seul (docs/CONCEPTION.md). */
 #include <gio/gdesktopappinfo.h>
 #include <gtk/gtk.h>
 #include <string.h>
@@ -16,9 +17,68 @@
 #define OS_NAME "Korin"
 
 typedef struct {
+    GtkWidget *win;
     GtkWidget *app_name;
+    GtkWidget *menus;   /* les menus de l'application active (GtkPopoverMenuBar) */
     GtkWidget *time;
+    char *menus_bus;    /* le nom qu'on guette : org.korin.Menus.<app-id> */
+    guint menus_watch;
 } Bar;
+
+/* ---- les menus de l'application active ---- */
+
+static void
+menus_clear (Bar *bar)
+{
+    gtk_popover_menu_bar_set_menu_model (GTK_POPOVER_MENU_BAR (bar->menus), NULL);
+    gtk_widget_insert_action_group (bar->menus, "k", NULL);
+    gtk_widget_set_visible (bar->menus, FALSE);
+}
+
+static void
+menus_appeared (GDBusConnection *c, const char *name, const char *owner, gpointer data)
+{
+    Bar *bar = data;
+    g_autoptr (GDBusActionGroup) actions = g_dbus_action_group_get (c, owner, "/org/korin/Menus");
+    g_autoptr (GDBusMenuModel) model = g_dbus_menu_model_get (c, owner, "/org/korin/Menus");
+
+    gtk_widget_insert_action_group (bar->menus, "k", G_ACTION_GROUP (actions));
+    gtk_popover_menu_bar_set_menu_model (GTK_POPOVER_MENU_BAR (bar->menus), G_MENU_MODEL (model));
+    gtk_widget_set_visible (bar->menus, TRUE);
+}
+
+static void
+menus_vanished (GDBusConnection *c, const char *name, gpointer data)
+{
+    menus_clear (data);
+}
+
+/* l'application active a changé : on guette ses menus (NULL : aucune) */
+static void
+menus_follow (Bar *bar, const char *app_id)
+{
+    g_autofree char *bus = NULL;
+
+    if (app_id && *app_id) {
+        GString *n = g_string_new ("org.korin.Menus.");
+        for (const char *p = app_id; *p; p++)
+            g_string_append_c (n, g_ascii_isalnum (*p) || *p == '_' ? *p : '_');
+        bus = g_string_free (n, FALSE);
+        if (!g_dbus_is_name (bus))
+            g_clear_pointer (&bus, g_free);
+    }
+    if (!g_strcmp0 (bus, bar->menus_bus))
+        return;
+    if (bar->menus_watch)
+        g_bus_unwatch_name (bar->menus_watch);
+    bar->menus_watch = 0;
+    g_free (bar->menus_bus);
+    bar->menus_bus = g_steal_pointer (&bus);
+    menus_clear (bar);
+    if (bar->menus_bus)
+        bar->menus_watch = g_bus_watch_name (G_BUS_TYPE_SESSION, bar->menus_bus, G_BUS_NAME_WATCHER_FLAGS_NONE,
+                                             menus_appeared, menus_vanished, bar, NULL);
+}
 
 /* Le nom lisible d'une application : le Name de son fichier .desktop, sinon le titre. */
 static char *
@@ -47,11 +107,16 @@ on_active_changed (const KorinActive *active, gpointer data)
     Bar *bar = data;
 
     if (!active) {
+        /* (un menu de la barre ouvert : la barre a pris le clavier, l'application reste la sienne) */
+        if (gtk_window_is_active (GTK_WINDOW (bar->win)))
+            return;
         gtk_label_set_text (GTK_LABEL (bar->app_name), "");
+        menus_follow (bar, NULL);
         return;
     }
     g_autofree char *label = app_label (active);
     gtk_label_set_text (GTK_LABEL (bar->app_name), label);
+    menus_follow (bar, active->app_id);
 }
 
 static gboolean
@@ -246,6 +311,7 @@ activate (GtkApplication *app, gpointer data)
     korin_theme_apply_css (theme);
 
     GtkWidget *win = gtk_application_window_new (app);
+    bar->win = win;
     gtk_widget_add_css_class (win, "korin-bar");
 
     gtk_layer_init_for_window (GTK_WINDOW (win));
@@ -269,6 +335,10 @@ activate (GtkApplication *app, gpointer data)
     gtk_label_set_max_width_chars (GTK_LABEL (bar->app_name), 28);
     gtk_widget_set_margin_start (bar->app_name, 6);
     gtk_box_append (GTK_BOX (left), bar->app_name);
+    bar->menus = gtk_popover_menu_bar_new_from_model (NULL);
+    gtk_widget_add_css_class (bar->menus, "korin-app-menus");
+    gtk_widget_set_visible (bar->menus, FALSE);
+    gtk_box_append (GTK_BOX (left), bar->menus);
     gtk_center_box_set_start_widget (GTK_CENTER_BOX (box), left);
     watch_overview ();
 

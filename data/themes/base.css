@@ -56,6 +56,35 @@ window.korin-bar {
     background-color: @korin_menu_open;
 }
 
+/* Les menus de l'application active, après son nom : comme les entrées de la barre. */
+.korin-bar-box menubar.korin-app-menus {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin-left: 2px;
+}
+
+.korin-bar-box menubar.korin-app-menus > item {
+    min-height: 22px;
+    margin: 4px 0;
+    padding: 0 8px;
+    border-radius: 5px;
+    color: @korin_text1;
+}
+
+.korin-bar-box menubar.korin-app-menus > item:hover {
+    background-color: @korin_sunken;
+}
+
+.korin-bar-box menubar.korin-app-menus > item:selected {
+    background-color: @korin_menu_open;
+}
+
+.korin-bar-box.overview-open menubar.korin-app-menus > item {
+    color: #F2F3F5;
+}
+
 .korin-logo {
     color: @korin_accent;
     font-size: 15px;

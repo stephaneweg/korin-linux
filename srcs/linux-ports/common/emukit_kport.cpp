@@ -24,6 +24,8 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <glib.h>
+
 #include "korin_port.h"
 #ifdef KPORT_KORIN_GAMEPAD
 #include <korin-gamepad.h>
@@ -228,6 +230,8 @@ extern "C" int emukit_kit_open (void)
 	exe[n > 0 ? n : 0] = 0;
 	const char *name = strrchr (exe, '/');
 	kport_setup (name ? name + 1 : "emu", exe);
+	// (le nom du programme : l'app-id Wayland, que la barre de Korin Linux relie a l'entree .desktop et a ses menus)
+	g_set_prgname (kport_app ());
 	kport_focus_hook = on_focus;
 #ifdef KPORT_KORIN_GAMEPAD
 	korin_pads_start (on_pads, 0);

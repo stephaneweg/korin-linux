@@ -57,6 +57,11 @@ applications GTK, `com.canonical.dbusmenu`). Les autres (Chromium, Firefox…) g
 fenêtre ; la barre affiche alors seulement leur nom. Le nom et l'identité de la fenêtre active viennent du
 protocole `wlr-foreign-toplevel-management` (plugin `foreign-toplevel` de Wayfire).
 
+Fait (11/12/2026) pour les apps de Korin OS portées : elles publient les menus de leur fenêtre active sous le nom
+`org.korin.Menus.<app-id>` (sanitisé : lettres, chiffres, `_`), chemin `/org/korin/Menus` (`org.gtk.Menus` et
+`org.gtk.Actions`, actions du groupe `k`) ; la barre guette ce nom pour l'app active et montre ses menus après son nom.
+Les apps ne le font que si `org.korin.Bar` est sur le bus (sinon les menus restent dans leur fenêtre).
+
 ## Applications
 
 - Réglages Korin (GTK4) : réseau, Wi-Fi, Bluetooth, son, écran, thème, bureaux, GPIO.

@@ -137,6 +137,8 @@ struct Win
 	std::vector<MenuItem> items;
 	std::map<long, int> state;	// id -> UMS_*
 	GSimpleActionGroup *actions = 0;
+	GMenuModel *model = 0;		// (la barre de menus : celle de Korin Linux, gm_sync)
+	bool gmHooked = false;
 	// la souris de la fenetre
 	int held = 0; bool dragIgnored = false; double sx = 0, sy = 0;
 	std::string title;
@@ -977,6 +979,9 @@ bool lock_motion (KSurf *s, double x, double y)
 	return true;
 }
 
+void gm_sync (Win *w);
+extern Win *g_gmWin;
+
 void on_active (GObject *o, GParamSpec *, gpointer data)
 {
 	Win *w = (Win *) data;
@@ -985,6 +990,8 @@ void on_active (GObject *o, GParamSpec *, gpointer data)
 	Ev e; e.type = WEV_FOCUS; e.win = (int) w->id; e.kind = on ? 1 : 0;
 	push (e);
 	if (kport_focus_hook) kport_focus_hook (w->id, on);
+	// (une fenetre de l'app qui a des menus prend le clavier : la barre montre les siens)
+	if (on && g_gmWin != w && w->model) gm_sync (w);
 }
 
 // ---- la souris : la fenetre (fond) et les vues ---------------------------------------------------------------------------
@@ -1268,7 +1275,9 @@ void win_destroy (Win *w)
 	if (g_focusView && !wid (g_focusView)) g_focusView = 0;
 	gtk_window_destroy (GTK_WINDOW (w->gw));
 	w->buf.release ();
+	if (g_gmWin == w) gm_sync (0);
 	if (w->actions) g_object_unref (w->actions);
+	if (w->model) g_object_unref (w->model);
 	g_wins.erase (w->id);
 	// (les evenements encore en file pour elle s'en vont)
 	for (auto i = g_q.begin (); i != g_q.end (); ) if (i->win == (int) w->id) i = g_q.erase (i); else ++i;
@@ -1341,6 +1350,91 @@ bool parse_shortcut (const char *s, int *mods, int *hid, std::string &accel)
 	return true;
 }
 
+// ---- les menus dans la barre de Korin Linux (korin-bar, org.korin.Bar sur le bus de session) ---------------------------------
+// Comme sous Korin OS, les menus de l'app active sont dans la barre du haut, pas dans la fenetre : l'app publie ceux de sa
+// fenetre active par D-Bus (org.gtk.Menus et org.gtk.Actions, /org/korin/Menus) sous le nom org.korin.Menus.<programme>
+// (l'app-id Wayland, que la barre lit par wlr-foreign-toplevel). Sans la barre (Fedora...), ou KORIN_INWINDOW_MENUS=1 :
+// les menus restent dans la fenetre.
+int g_gm = -1;
+GDBusConnection *g_gmConn;
+GMenu *g_gmMenu;
+GSimpleActionGroup *g_gmActs;
+Win *g_gmWin;
+
+bool global_menus ()
+{
+	if (g_gm >= 0) return g_gm == 1;
+	g_gm = 0;
+	const char *e = getenv ("KORIN_INWINDOW_MENUS");
+	if (e && *e == '1') return false;
+	g_gmConn = g_bus_get_sync (G_BUS_TYPE_SESSION, 0, 0);
+	if (!g_gmConn) return false;
+	GVariant *r = g_dbus_connection_call_sync (g_gmConn, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+						   "NameHasOwner", g_variant_new ("(s)", "org.korin.Bar"), G_VARIANT_TYPE ("(b)"),
+						   G_DBUS_CALL_FLAGS_NONE, 500, 0, 0);
+	gboolean has = FALSE;
+	if (r) { g_variant_get (r, "(b)", &has); g_variant_unref (r); }
+	std::string name = "org.korin.Menus.";
+	for (const char *p = g_get_prgname () ? g_get_prgname () : kport_app (); p && *p; p++) name += (isalnum ((unsigned char) *p) || *p == '_') ? *p : '_';
+	if (!has || !g_dbus_is_name (name.c_str ())) return false;
+	g_gmMenu = g_menu_new ();
+	g_gmActs = g_simple_action_group_new ();
+	if (!g_dbus_connection_export_action_group (g_gmConn, "/org/korin/Menus", G_ACTION_GROUP (g_gmActs), 0) ||
+	    !g_dbus_connection_export_menu_model (g_gmConn, "/org/korin/Menus", G_MENU_MODEL (g_gmMenu), 0))
+		return false;
+	// (une autre fenetre de la meme app, lancee apres : elle prend le nom)
+	g_bus_own_name_on_connection (g_gmConn, name.c_str (),
+				      (GBusNameOwnerFlags) (G_BUS_NAME_OWNER_FLAGS_ALLOW_REPLACEMENT | G_BUS_NAME_OWNER_FLAGS_REPLACE), 0, 0, 0, 0);
+	g_gm = 1;
+	return true;
+}
+
+// une entree choisie dans la barre : l'action de la fenetre publiee
+void gm_forward (GSimpleAction *a, GVariant *p, gpointer)
+{
+	if (g_gmWin && g_gmWin->actions) g_action_group_activate_action (G_ACTION_GROUP (g_gmWin->actions), g_action_get_name (G_ACTION (a)), p);
+}
+
+// la barre montre les menus de w : ses actions (recopiees, l'etat et l'activite compris), puis ses menus
+void gm_sync (Win *w)
+{
+	if (g_gm != 1) return;
+	g_gmWin = w;
+	gchar **old = g_action_group_list_actions (G_ACTION_GROUP (g_gmActs));
+	for (gchar **n = old; n && *n; n++) g_action_map_remove_action (G_ACTION_MAP (g_gmActs), *n);
+	g_strfreev (old);
+	if (w && w->actions)
+	{
+		gchar **names = g_action_group_list_actions (G_ACTION_GROUP (w->actions));
+		for (gchar **n = names; n && *n; n++)
+		{
+			GAction *src = g_action_map_lookup_action (G_ACTION_MAP (w->actions), *n);
+			GVariant *st = g_action_get_state (src);
+			GSimpleAction *a = st ? g_simple_action_new_stateful (*n, 0, st) : g_simple_action_new (*n, 0);
+			if (st) g_variant_unref (st);
+			g_simple_action_set_enabled (a, g_action_get_enabled (src));
+			g_signal_connect (a, "activate", G_CALLBACK (gm_forward), 0);
+			g_action_map_add_action (G_ACTION_MAP (g_gmActs), G_ACTION (a));
+			g_object_unref (a);
+		}
+		g_strfreev (names);
+	}
+	g_menu_remove_all (g_gmMenu);
+	if (w && w->model)
+		for (int i = 0; i < g_menu_model_get_n_items (w->model); i++)
+		{
+			GMenuItem *it = g_menu_item_new_from_model (w->model, i);
+			g_menu_append_item (g_gmMenu, it);
+			g_object_unref (it);
+		}
+}
+
+// une action de la fenetre publiee change (cochee, grisee) : la barre suit
+void gm_changed (Win *w) { if (g_gmWin == w) gm_sync (w); }
+void gm_on_added (GActionGroup *, const char *, gpointer w) { gm_changed ((Win *) w); }
+void gm_on_enabled (GActionGroup *, const char *, gboolean, gpointer w) { gm_changed ((Win *) w); }
+void gm_on_state (GActionGroup *, const char *, GVariant *, gpointer w) { gm_changed ((Win *) w); }
+
 void menu_build (Win *w)
 {
 	GMenu *bar = g_menu_new ();
@@ -1403,7 +1497,21 @@ void menu_build (Win *w)
 	}
 	flush_menu ();
 	if (sub) { g_object_unref (sub); g_object_unref (subSection); }
-	if (w->menubar) gtk_popover_menu_bar_set_menu_model (GTK_POPOVER_MENU_BAR (w->menubar), G_MENU_MODEL (bar));
+	if (w->model) g_object_unref (w->model);
+	w->model = G_MENU_MODEL (g_object_ref (bar));
+	if (global_menus ())
+	{
+		if (!w->gmHooked)
+		{
+			w->gmHooked = true;
+			g_signal_connect (w->actions, "action-added", G_CALLBACK (gm_on_added), w);
+			g_signal_connect (w->actions, "action-removed", G_CALLBACK (gm_on_added), w);
+			g_signal_connect (w->actions, "action-enabled-changed", G_CALLBACK (gm_on_enabled), w);
+			g_signal_connect (w->actions, "action-state-changed", G_CALLBACK (gm_on_state), w);
+		}
+		if (!g_gmWin || g_gmWin == w || gtk_window_is_active (GTK_WINDOW (w->gw))) gm_sync (w);
+	}
+	else if (w->menubar) gtk_popover_menu_bar_set_menu_model (GTK_POPOVER_MENU_BAR (w->menubar), G_MENU_MODEL (bar));
 	else
 	{
 		w->menubar = gtk_popover_menu_bar_new_from_model (G_MENU_MODEL (bar));
