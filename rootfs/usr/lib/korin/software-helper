@@ -1,0 +1,56 @@
+#!/bin/bash
+# software-helper : la partie root de la Logithèque (korin-software), lancée par pkexec
+# (action org.korin.software.manage : mot de passe d'un administrateur, gardé quelques minutes).
+#
+#   software-helper update                 relit les dépôts
+#   software-helper install PAQUET...      installe
+#   software-helper remove PAQUET...       retire (sans purger les réglages)
+#   software-helper upgrade                met tout à jour
+#
+# Sortie : « @@ <pourcentage> <texte> » pour l'avancement, le reste pour le journal.
+set -u
+export DEBIAN_FRONTEND=noninteractive
+APT="-o DPkg::Lock::Timeout=120"
+[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] || APT="$APT -o Acquire::Check-Date=false"
+
+action="${1:-}"
+shift || true
+for p in "$@"; do
+    printf '%s' "$p" | grep -qE '^[a-z0-9][a-z0-9+.-]*$' || { echo "nom de paquet refusé : $p"; exit 2; }
+done
+
+# apt-get avec l'avancement sur le descripteur 3 : « pmstatus:paquet:pourcentage:texte ».
+progress() {
+    { apt-get $APT -y -q -o APT::Status-Fd=3 "$@" 3>&1 1>&4 2>&4 |
+        while IFS=: read -r kind pkg pct desc; do
+            case "$kind" in
+                pmstatus|dlstatus) echo "@@ ${pct%%.*} $desc" ;;
+            esac
+        done
+      return "${PIPESTATUS[0]}"
+    } 4>&1
+}
+
+case "$action" in
+    update)
+        echo "@@ 0 Lecture des dépôts…"
+        apt-get $APT update -q
+        ;;
+    install)
+        [ $# -gt 0 ] || exit 2
+        progress install "$@"
+        ;;
+    remove)
+        [ $# -gt 0 ] || exit 2
+        progress remove "$@"
+        ;;
+    upgrade)
+        echo "@@ 0 Lecture des dépôts…"
+        apt-get $APT update -q || true
+        progress full-upgrade
+        ;;
+    *)
+        echo "action inconnue : $action" >&2
+        exit 2
+        ;;
+esac

@@ -16,7 +16,7 @@ korin_datadir = get_option('prefix') / get_option('datadir') / 'korin'
 add_project_arguments('-DKORIN_DATADIR="' + korin_datadir + '"', language : 'c')
 
 common_inc = include_directories('src/common')
-common = static_library('korin-common', 'src/common/korin-theme.c',
+common = static_library('korin-common', 'src/common/korin-theme.c', 'src/common/korin-catalog.c',
   dependencies : [gtk])
 
 subdir('src/korin-bar')
@@ -26,4 +26,5 @@ install_subdir('data/themes', install_dir : korin_datadir)
 
 libnm = dependency('libnm')
 subdir('src/korin-setup')
+subdir('src/korin-software')
 install_subdir('data/setup', install_dir : korin_datadir)

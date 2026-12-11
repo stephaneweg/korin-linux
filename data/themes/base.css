@@ -145,6 +145,16 @@ popover.korin-menu modelbutton:hover {
     color: @korin_accent;
 }
 
+/* Logithèque : les titres de catégories dans le catalogue */
+.software-header {
+    background-color: @korin_sunken;
+}
+
+.software-category {
+    font-weight: bold;
+    font-size: 15px;
+}
+
 .setup-error {
     color: @korin_danger;
 }

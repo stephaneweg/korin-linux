@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- La Logithèque (korin-software) installe et retire des logiciels par software-helper. -->
+<policyconfig>
+  <vendor>Korin Linux</vendor>
+  <action id="org.korin.software.manage">
+    <description>Installer, retirer ou mettre à jour des logiciels</description>
+    <message>La Logithèque demande votre mot de passe pour changer les logiciels installés.</message>
+    <icon_name>system-software-install</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/korin/software-helper</annotate>
+  </action>
+</policyconfig>

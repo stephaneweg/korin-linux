@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Logithèque
+Comment=Installer, retirer et mettre à jour des logiciels
+Exec=korin-software
+Icon=system-software-install
+Categories=System;PackageManager;GTK;
+StartupWMClass=org.korin.Software

@@ -27,6 +27,8 @@ PKGS=(
     gnome-console
     # Apps de Korin portées (srcs/) : son, réseau, coffre, export MP3 ; curl pour installer la CLI de Claude Code
     libfluidsynth3 fluid-soundfont-gm libssl3t64 libsecret-1-0 libmp3lame0 curl ca-certificates zenity xdg-utils
+    # Logithèque : pkexec et l'agent qui demande le mot de passe
+    pkexec mate-polkit
     # GPIO et bus
     gpiod i2c-tools
 )
@@ -47,7 +49,7 @@ mmdebstrap \
     --customize-hook='bash "'"$REPO"'/tools/install-tree.sh" "'"$REPO"'/rootfs" "$1"' \
     --customize-hook='cp -a --no-preserve=ownership "'"$KERNEL_OUT"'/lib/modules" "$1/usr/lib/"' \
     --customize-hook='cp -a --no-preserve=ownership "'"$BUILD"'/apps-out/." "$1/"' \
-    --customize-hook='mkdir -p "$1/tmp/debs" && cp "'"$BUILD"'"/debs/*.deb "$1/tmp/debs/" && chroot "$1" dpkg -i /tmp/debs/*.deb && rm -rf "$1/tmp/debs"' \
+    --customize-hook='mkdir -p "$1/tmp/debs" && cp "'"$BUILD"'"/debs/*.deb "$1/tmp/debs/" && chroot "$1" sh -c "apt-get install -y -q /tmp/debs/*.deb" && rm -rf "$1/tmp/debs"' \
     --customize-hook='chroot "$1" gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true' \
     --customize-hook='mkdir -p "$1/usr/share/plymouth/themes" && cp -r "'"$BUILD"'/plymouth-korin" "$1/usr/share/plymouth/themes/korin"' \
     --customize-hook='chroot "$1" /usr/lib/korin/setup-rootfs' \

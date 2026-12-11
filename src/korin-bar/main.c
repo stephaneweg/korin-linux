@@ -84,6 +84,12 @@ act_terminal (GSimpleAction *a, GVariant *p, gpointer data)
 }
 
 static void
+act_software (GSimpleAction *a, GVariant *p, gpointer data)
+{
+    spawn ("korin-software");
+}
+
+static void
 act_logout (GSimpleAction *a, GVariant *p, gpointer data)
 {
     const char *id = g_getenv ("XDG_SESSION_ID");
@@ -109,6 +115,7 @@ os_button (GtkApplication *app)
 {
     static const GActionEntry entries[] = {
         { "terminal", act_terminal },
+        { "software", act_software },
         { "logout", act_logout },
         { "reboot", act_reboot },
         { "poweroff", act_poweroff },
@@ -119,6 +126,7 @@ os_button (GtkApplication *app)
     GMenu *apps = g_menu_new ();
     GMenu *session = g_menu_new ();
     g_menu_append (apps, "Terminal", "app.terminal");
+    g_menu_append (apps, "Logithèque", "app.software");
     g_menu_append (session, "Fermer la session", "app.logout");
     g_menu_append (session, "Redémarrer", "app.reboot");
     g_menu_append (session, "Éteindre", "app.poweroff");
