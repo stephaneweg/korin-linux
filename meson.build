@@ -23,6 +23,7 @@ common = static_library('korin-common', 'src/common/korin-theme.c', 'src/common/
 subdir('src/korin-bar')
 subdir('src/korin-wallpaper')
 subdir('src/korin-overview')
+subdir('src/wayfire-korin')
 
 install_subdir('data/themes', install_dir : korin_datadir)
 

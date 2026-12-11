@@ -35,6 +35,7 @@ static struct {
     KorinWfIpc *ipc;
     KorinWfIpc *events;
     gboolean open, grid_open, scale_active;
+    gboolean carousel; /* le greffon korin-overview de Wayfire est là */
 
     GtkWidget *veil; /* le fond assombri, entre le fond d'écran et les fenêtres */
     GtkWidget *dash, *dash_box;
@@ -164,6 +165,21 @@ set_scale (gboolean on)
     O.scale_active = on;
 }
 
+/* Le carrousel des bureaux (greffon korin-overview de Wayfire) quand il est chargé ;
+ * sinon l'exposé de scale, avec le voile et les pilules des bureaux. */
+static gboolean
+carousel_call (const char *method, const char *data)
+{
+    /* (sans message : le greffon absent répond « No such method ») */
+    g_autoptr (GError) err = NULL;
+    g_autofree char *m = g_strconcat ("korin-overview/", method, NULL);
+    g_autoptr (JsonNode) d = data ? json_from_string (data, NULL) : NULL;
+    if (!ipc ())
+        return FALSE;
+    g_autoptr (JsonNode) r = korin_wfipc_call (O.ipc, m, d, &err);
+    return r != NULL;
+}
+
 /* L'état de la vue est publié sur le bus de session (action « open » de
  * org.korin.Overview) : la barre de menus devient foncée tant qu'elle est ouverte. */
 static void
@@ -183,10 +199,13 @@ open_overview (gboolean apps)
         refresh_desks ();
         refresh_dash ();
         load_apps ();
-        gtk_window_present (GTK_WINDOW (O.veil));
-        gtk_window_present (GTK_WINDOW (O.desks));
+        O.carousel = carousel_call ("open", NULL);
+        if (!O.carousel) {
+            gtk_window_present (GTK_WINDOW (O.veil));
+            gtk_window_present (GTK_WINDOW (O.desks));
+        }
         gtk_window_present (GTK_WINDOW (O.dash));
-        if (!apps)
+        if (!apps && !O.carousel)
             set_scale (TRUE);
     }
     if (apps)
@@ -204,7 +223,10 @@ close_overview (void)
     gtk_widget_set_visible (O.dash, FALSE);
     gtk_widget_set_visible (O.desks, FALSE);
     gtk_widget_set_visible (O.veil, FALSE);
-    set_scale (FALSE);
+    if (O.carousel)
+        carousel_call ("close", NULL);
+    else
+        set_scale (FALSE);
 }
 
 /* Lance l'app (une nouvelle instance si elle tourne déjà) et referme la vue. */
@@ -431,6 +453,9 @@ on_dash_item (GtkButton *b, gpointer data)
     DashItem *d = data;
     if (d->view >= 0) {
         g_autofree char *j = g_strdup_printf ("{\"id\": %d}", d->view);
+        /* (le carrousel se ferme d'abord : il ramènerait son bureau du centre) */
+        if (O.carousel)
+            close_overview ();
         g_autoptr (JsonNode) r = call ("window-rules/focus-view", j);
         close_overview ();
     } else if (d->info) {
@@ -1008,16 +1033,23 @@ show_grid (gboolean show)
         /* (la grille s'arrête au-dessus du dash, qui reste visible et cliquable :
          * « Applications » la referme ; les bureaux sont cachés derrière la recherche) */
         gtk_widget_set_visible (O.desks, FALSE);
-        /* (scale s'arrête sous la grille, opaque : sous Wayfire 0.9, il garderait le
-         * pointeur et le dash ne recevrait plus les clics) */
-        set_scale (FALSE);
-        gtk_widget_add_css_class (O.veil, "deep");
+        if (O.carousel) {
+            /* le carrousel s'efface sous la grille */
+            carousel_call ("apps", "{\"on\": true}");
+        } else {
+            /* (scale s'arrête sous la grille, opaque : sous Wayfire 0.9, il garderait le
+             * pointeur et le dash ne recevrait plus les clics) */
+            set_scale (FALSE);
+            gtk_widget_add_css_class (O.veil, "deep");
+        }
         gtk_window_present (GTK_WINDOW (O.grid_win));
         gtk_widget_grab_focus (O.search);
     } else {
         gtk_widget_set_visible (O.grid_win, FALSE);
         gtk_widget_remove_css_class (O.veil, "deep");
-        if (O.open) {
+        if (O.open && O.carousel) {
+            carousel_call ("apps", "{\"on\": false}");
+        } else if (O.open) {
             gtk_window_present (GTK_WINDOW (O.desks));
             set_scale (TRUE);
         }
@@ -1194,7 +1226,11 @@ on_wf_event (JsonObject *ev, gpointer data)
     if (!strcmp (name, "plugin-activation-state-changed")) {
         const char *plugin = json_object_get_string_member_with_default (ev, "plugin", "");
         gboolean state = json_object_get_boolean_member_with_default (ev, "state", FALSE);
-        if (!strcmp (plugin, "scale")) {
+        if (!strcmp (plugin, "korin-overview")) {
+            /* le carrousel fini de lui-même (clic sur un bureau, Échap) : la vue se ferme */
+            if (!state && O.open && O.carousel)
+                close_overview ();
+        } else if (!strcmp (plugin, "scale")) {
             /* scale fini de lui-même (Échap, clic sur une fenêtre) : la vue se ferme. Un arrêt
              * demandé par la vue (set_scale) est déjà noté : il ne ferme rien. */
             gboolean unexpected = !state && O.scale_active;

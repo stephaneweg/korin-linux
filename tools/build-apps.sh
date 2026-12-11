@@ -7,7 +7,7 @@
 need_root "$@"
 
 DEVROOT="$BUILD/devroot"
-DEVPKGS="build-essential,meson,ninja-build,pkg-config,libgtk-4-dev,libgtk4-layer-shell-dev,libwayland-dev,libwayland-bin,wayland-protocols,libnm-dev,libjson-glib-dev"
+DEVPKGS="build-essential,meson,ninja-build,pkg-config,libgtk-4-dev,libgtk4-layer-shell-dev,libwayland-dev,libwayland-bin,wayland-protocols,libnm-dev,libjson-glib-dev,wayfire-dev,libglm-dev,nlohmann-json3-dev"
 
 if [ ! -x "$DEVROOT/usr/bin/meson" ]; then
     rm -rf "$DEVROOT"
@@ -40,3 +40,4 @@ mv "$DEVROOT/out" "$BUILD/apps-out"
 find "$BUILD/apps-out" -type f ! -path '*/bin/*' -exec chmod 0644 {} +
 find "$BUILD/apps-out" -type f | sed "s|$BUILD/apps-out||"
 file "$BUILD/apps-out/usr/bin/korin-bar"
+ls "$BUILD"/apps-out/usr/lib/*/wayfire/libkorin-overview.so

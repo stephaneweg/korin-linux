@@ -123,10 +123,21 @@ Paquets `korin-*` (shell, thème, Réglages, noyau) signés, publiés dans un d�
      « open » d'org.korin.Overview sur le bus) ; Ctrl+Alt+Gauche / Droite changent de bureau (`vswitch`, 260 ms).
      Les boutons de la vue agissent à l'appui ; le dash n'est refait que si son contenu change (des boutons
      refaits pendant la vue restaient sans taille sous Wayfire 0.9 et ne recevaient plus les clics).
-   - *Phase 2, à faire* : un greffon C++ pour Wayfire 0.9 (celui de Trixie) qui fait le carrousel des bureaux
-     de Korin OS (miniatures vivantes, exposé dans chaque bureau, ouverture animée de 280 ms où le bureau courant
-     se réduit à sa place pendant que les voisins entrent par les côtés), à la place de `scale` et des pilules ;
-     le dash et la grille restent en GTK. Trixie n'a rien qui montre les bureaux ainsi (`expo` : une grille).
+   - *Phase 2, faite (11/12/2026)* : le greffon `korin-overview` pour Wayfire 0.9 (`src/wayfire-korin`, C++,
+     construit seulement contre 0.9) fait le carrousel des bureaux de Korin OS : chaque bureau rendu dans une
+     texture par un flux qui ne prend que le fond d'écran et les fenêtres (ni barre ni dash dans les
+     miniatures), le bureau du milieu à 62 % de l'écran, les voisins assombris sur les côtés, le fond d'écran
+     assombri derrière ; ouverture 280 ms (le bureau courant se réduit à sa place), défilement 260 ms (molette,
+     flèches, clic ou glissé sur un voisin), fermeture 240 ms ; un clic sur le bureau du milieu l'active (sur
+     une fenêtre : la ramène devant), Échap revient au bureau de départ. Posé dans la couche du haut derrière
+     la barre ; la saisie est prise sous cette couche (la barre, le dash et la grille répondent). IPC :
+     `korin-overview/toggle|open|close|apps|state` (et `snapshot`, pour les essais). korin-overview (GTK)
+     s'en sert quand il est chargé, sinon scale.
+   - *À faire* : l'exposé des fenêtres dans chaque bureau (transformations 2D des vues), coins arrondis et
+     fond flouté des miniatures, glisser une fenêtre d'un bureau à l'autre, essai sur le Pi.
+   - *Banc d'essai de Wayfire 0.9* : le chroot Trixie amd64 démarré dans QEMU/KVM (racine en 9p, carte
+     virtio-vga-gl, `-display egl-headless`) : Wayfire y dessine vraiment (virgl), grim et la capture du
+     greffon fonctionnent. Le mode headless sans GPU ne dessine pas (pas de tampons).
 3. Menus globaux dans la barre, zone de notification.
 4. Réglages Korin.
 5. Chromium + Widevine, webapps.
