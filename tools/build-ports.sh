@@ -8,7 +8,7 @@
 need_root "$@"
 
 DEVROOT="$BUILD/devroot"
-PORTPKGS="g++ make python3 pkg-config libgtk-4-dev libfluidsynth-dev libssl-dev libsecret-1-dev libwayland-dev libwayland-bin"
+PORTPKGS="g++ make python3 pkg-config libgtk-4-dev libfluidsynth-dev libssl-dev libsecret-1-dev libwayland-dev libwayland-bin libegl-dev libgles-dev libzstd-dev"
 [ -x "$DEVROOT/usr/bin/meson" ] || { echo "devroot absent : lancez d'abord tools/build-apps.sh" >&2; exit 1; }
 cp /etc/resolv.conf "$DEVROOT/etc/resolv.conf"
 chroot "$DEVROOT" sh -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $PORTPKGS" >/dev/null

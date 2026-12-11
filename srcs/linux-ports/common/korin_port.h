@@ -52,6 +52,14 @@ extern int kport_soundfont_menu;
 // UIKit (uikit_gtk.cpp) : apres chaque tour de la boucle de GTK, remet courant le contexte OpenGL ES de l'app (pose par
 // glkit_egl.cpp au premier armgl_make_current ; 0 : pas de GL)
 extern void (*kport_gl_restore) (void);
+// UIKit (uikit_gtk.cpp) : les sous-surfaces Wayland de GlKit (armgl_window de glkit_egl.cpp). L'affichage Wayland de GDK
+// (0 : pas Wayland, ou GTK pas encore ouvert) ; une sous-surface sur la fenetre win, en (x, y) de son contenu (0 : pas
+// possible) ; sa wl_surface ; la deplacer ; la rendre. De n'importe quel thread : le travail se fait sur celui de GTK.
+void *kport_wl_display (void);
+void *kport_sub_create (long win, int x, int y, int w, int h);
+void *kport_sub_surface (void *sub);
+void kport_sub_move (void *sub, int x, int y);
+void kport_sub_free (void *sub);
 
 #ifdef __cplusplus
 }

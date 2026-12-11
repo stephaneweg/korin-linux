@@ -21,6 +21,7 @@
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <pango/pangocairo.h>
 #include <limits.h>
+#include <pthread.h>
 #include <locale.h>
 #include <unistd.h>
 #include <math.h>
@@ -881,6 +882,7 @@ void rel_push (Win *w, double dx, double dy)
 #ifdef KPORT_WAYLAND
 zwp_pointer_constraints_v1 *g_wlPc;
 zwp_relative_pointer_manager_v1 *g_wlRpm;
+wl_subcompositor *g_wlSub;		// (les sous-surfaces de GlKit : armgl_window)
 
 void wl_global (void *, wl_registry *reg, uint32_t name, const char *iface, uint32_t)
 {
@@ -888,6 +890,8 @@ void wl_global (void *, wl_registry *reg, uint32_t name, const char *iface, uint
 		g_wlPc = (zwp_pointer_constraints_v1 *) wl_registry_bind (reg, name, &zwp_pointer_constraints_v1_interface, 1);
 	else if (!strcmp (iface, zwp_relative_pointer_manager_v1_interface.name))
 		g_wlRpm = (zwp_relative_pointer_manager_v1 *) wl_registry_bind (reg, name, &zwp_relative_pointer_manager_v1_interface, 1);
+	else if (!strcmp (iface, wl_subcompositor_interface.name))
+		g_wlSub = (wl_subcompositor *) wl_registry_bind (reg, name, &wl_subcompositor_interface, 1);
 }
 void wl_global_remove (void *, wl_registry *, uint32_t) {}
 const wl_registry_listener g_wlReg = { wl_global, wl_global_remove };
@@ -909,6 +913,7 @@ bool wl_protocols ()
 	wl_display_roundtrip_queue (dpy, q);
 	if (g_wlPc) wl_proxy_set_queue ((wl_proxy *) g_wlPc, 0);
 	if (g_wlRpm) wl_proxy_set_queue ((wl_proxy *) g_wlRpm, 0);
+	if (g_wlSub) wl_proxy_set_queue ((wl_proxy *) g_wlSub, 0);
 	wl_registry_destroy (reg);
 	wl_proxy_wrapper_destroy (wrap);
 	wl_event_queue_destroy (q);
@@ -923,6 +928,137 @@ void rel_motion (void *data, zwp_relative_pointer_v1 *, uint32_t, uint32_t, wl_f
 	if (g_lock.w == w) rel_push (w, wl_fixed_to_double (dx), wl_fixed_to_double (dy));
 }
 const zwp_relative_pointer_v1_listener g_relL = { rel_motion };
+#endif
+
+// ---- les sous-surfaces de GlKit (glkit_egl.cpp, armgl_window) ------------------------------------------------------------
+// Le GL d'une app (gcemu, sur un thread a lui) rend dans une wl_surface posee sur la zone de l'image, sous-surface de la
+// fenetre : le compositeur montre l'image du GPU sans copie. Elle ne prend pas la souris (region d'entree vide) : les clics
+// vont a la fenetre. Tout ce qui touche GTK se fait sur son thread (on_main).
+pthread_t g_mainThread;
+bool g_mainKnown;
+
+struct MainCall { void (*fn) (void *); void *arg; GMutex m; GCond c; bool done; };
+gboolean main_call_cb (gpointer p)
+{
+	MainCall *mc = (MainCall *) p;
+	mc->fn (mc->arg);
+	g_mutex_lock (&mc->m); mc->done = true; g_cond_signal (&mc->c); g_mutex_unlock (&mc->m);
+	return G_SOURCE_REMOVE;
+}
+// fn (arg) sur le thread de GTK ; d'un autre thread, on attend qu'il l'ait fait (sa boucle tourne : ui_event)
+void on_main (void (*fn) (void *), void *arg)
+{
+	if (!g_mainKnown || pthread_equal (pthread_self (), g_mainThread)) { fn (arg); return; }
+	MainCall mc; mc.fn = fn; mc.arg = arg; mc.done = false;
+	g_mutex_init (&mc.m); g_cond_init (&mc.c);
+	g_main_context_invoke (0, main_call_cb, &mc);
+	g_mutex_lock (&mc.m);
+	while (!mc.done) g_cond_wait (&mc.c, &mc.m);
+	g_mutex_unlock (&mc.m);
+	g_mutex_clear (&mc.m); g_cond_clear (&mc.c);
+}
+
+#ifdef KPORT_WAYLAND
+struct KSub { long win; wl_surface *s; wl_subsurface *ss; };
+struct SubReq { long win; int x, y, w, h; KSub *k; };
+
+// (x, y : dans le contenu de la fenetre, comme les coordonnees d'UIKit) -> la position dans la surface de la fenetre
+void sub_place (Win *w, KSub *k, int x, int y)
+{
+	GtkWidget *ref = w->surf ? w->surf : w->box;
+	GtkNative *n = gtk_widget_get_native (ref);
+	graphene_point_t a = GRAPHENE_POINT_INIT ((float) x, (float) y), b = a;
+	if (n && !gtk_widget_compute_point (ref, GTK_WIDGET (n), &a, &b)) b = a;
+	double nx = 0, ny = 0;
+	if (n) gtk_native_get_surface_transform (n, &nx, &ny);
+	wl_subsurface_set_position (k->ss, (int) (b.x + nx), (int) (b.y + ny));
+	gtk_widget_queue_draw (w->gw);		// (la position vaut au prochain envoi de la fenetre)
+}
+void sub_create_main (void *p)
+{
+	SubReq *r = (SubReq *) p;
+	Win *w = win (r->win);
+	if (!w || !w->gw) return;
+	wl_protocols ();
+	GdkSurface *gs = gtk_native_get_surface (GTK_NATIVE (w->gw));
+	GdkDisplay *gd = gdk_display_get_default ();
+	if (!g_wlSub || !gs || !GDK_IS_WAYLAND_SURFACE (gs) || !GDK_IS_WAYLAND_DISPLAY (gd)) return;
+	wl_compositor *comp = gdk_wayland_display_get_wl_compositor (gd);
+	wl_surface *parent = gdk_wayland_surface_get_wl_surface (gs);
+	if (!comp || !parent) return;
+	KSub *k = new KSub;
+	k->win = r->win;
+	k->s = wl_compositor_create_surface (comp);
+	k->ss = wl_subcompositor_get_subsurface (g_wlSub, k->s, parent);
+	wl_subsurface_set_desync (k->ss);
+	wl_region *none = wl_compositor_create_region (comp);
+	wl_surface_set_input_region (k->s, none);
+	wl_region_destroy (none);
+	sub_place (w, k, r->x, r->y);
+	r->k = k;
+}
+void sub_move_main (void *p)
+{
+	SubReq *r = (SubReq *) p;
+	Win *w = win (r->k->win);
+	if (w) sub_place (w, r->k, r->x, r->y);
+}
+void sub_free_main (void *p)
+{
+	KSub *k = (KSub *) p;
+	wl_subsurface_destroy (k->ss);
+	wl_surface_destroy (k->s);
+	Win *w = win (k->win);
+	if (w) gtk_widget_queue_draw (w->gw);
+	delete k;
+}
+#endif
+
+extern "C" void *kport_wl_display (void)
+{
+#ifdef KPORT_WAYLAND
+	// (GlKit avant la premiere fenetre : gcemu ouvre son GL avant EmuKit. GTK s'ouvre ici, sur le thread principal, pour
+	// que l'affichage EGL soit celui de Wayland ; ui_init le retrouvera ouvert)
+	if (!gdk_display_get_default () && getenv ("WAYLAND_DISPLAY") && (!g_mainKnown || pthread_equal (pthread_self (), g_mainThread)))
+		if (gtk_init_check ()) { g_mainThread = pthread_self (); g_mainKnown = true; }
+	GdkDisplay *gd = gdk_display_get_default ();
+	if (gd && GDK_IS_WAYLAND_DISPLAY (gd)) return gdk_wayland_display_get_wl_display (gd);
+#endif
+	return 0;
+}
+extern "C" void *kport_sub_create (long winId, int x, int y, int w, int h)
+{
+#ifdef KPORT_WAYLAND
+	SubReq r = { winId, x, y, w, h, 0 };
+	on_main (sub_create_main, &r);
+	return r.k;
+#else
+	return 0;
+#endif
+}
+extern "C" void *kport_sub_surface (void *k)
+{
+#ifdef KPORT_WAYLAND
+	return k ? ((KSub *) k)->s : 0;
+#else
+	return 0;
+#endif
+}
+extern "C" void kport_sub_move (void *k, int x, int y)
+{
+#ifdef KPORT_WAYLAND
+	if (!k) return;
+	SubReq r = { 0, x, y, 0, 0, (KSub *) k };
+	on_main (sub_move_main, &r);
+#endif
+}
+extern "C" void kport_sub_free (void *k)
+{
+#ifdef KPORT_WAYLAND
+	if (k) on_main (sub_free_main, k);
+#endif
+}
+#ifdef KPORT_WAYLAND
 void lk_locked (void *, zwp_locked_pointer_v1 *) {}
 void lock_release ();
 void lk_unlocked (void *data, zwp_locked_pointer_v1 *)
@@ -1997,6 +2133,7 @@ void theme_changed (gpointer)
 long ui_init (long v)
 {
 	g_vars = (struct ui_vars *) v;
+	if (!g_mainKnown) { g_mainThread = pthread_self (); g_mainKnown = true; }
 	static bool done;
 	if (!done)
 	{

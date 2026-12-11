@@ -1,0 +1,8 @@
+# Manifeste (docs/EMULATEURS.md)
+name     = GameCube
+category = Émulateurs
+opens    = iso gcm dol rvz wia
+description = Émulateur GameCube : joue les images de disque .iso, .gcm, .rvz et .wia (Dolphin, zstd) et les programmes .dol, avec le GPU par Mesa.
+keywords = émulateur gamecube gc nintendo iso gcm rvz wia dol disque console rétro jeu
+help = Ctrl+O ouvre une image de disque (ou la lancer depuis Game Library) ; flèches = croix, Entrée = Start, Retour arrière = Select, lettres A B X Y L R = boutons de la manette (réglables dans /etc/gamepad.ini).
+help = P met en pause, F9 bascule le plein écran (Échap pour sortir), F12 affiche la vitesse. La carte mémoire est dans HOME:/gamelib/gc.

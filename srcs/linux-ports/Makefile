@@ -80,7 +80,7 @@ TC_F    := $(OPT) -g0 -pthread -std=gnu++20 $(WARN) -Wno-sign-compare -Wno-unuse
 TC_SRC  := $(wildcard $(TC)/*.cpp)
 TC_OBJ  := $(patsubst $(TC)/%.cpp,$(B)/terracube/%.o,$(TC_SRC)) $(B)/terracube/linux_main.o $(B)/acp/json.o
 TC_HDR  := $(wildcard $(TC)/*.h) $(ROOT)/tools/mesa/armgl/armgl.h $(ROOT)/tools/mesa/armgl/glview.h
-GLLB    := $(shell pkg-config --libs egl glesv2)
+GLLB    := $(shell pkg-config --libs egl glesv2 wayland-egl)
 ZLB     := $(shell pkg-config --libs zlib)
 KITS_OBJ := $(B)/common/glkit_egl.o $(B)/common/kits_misc.o
 
@@ -257,7 +257,7 @@ EK_PIC  := $(patsubst %,$(B)/pic/common/%.o,uikit_gtk audiokit_fluid korin_paths
 # (les coeurs : comme tools/emu/build.sh, -O3 sans erreurs de calcul a guetter)
 EMU_F   := $(COMMON) $(APPF) -O3 -fno-math-errno -fno-trapping-math -I$(EK)/include
 
-emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS)) bin/n3dsemu bin/gamelib
+emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS)) bin/n3dsemu bin/gcemu bin/gamelib
 
 $(GEN)/emukit_abi.h: $(EK)/emukit.abi $(ROOT)/tools/kits/abi2c.py
 	@mkdir -p $(GEN)
@@ -317,6 +317,20 @@ $(B)/n3dsemu/%.o: $(N3)/%.S
 bin/n3dsemu: $(N3_OBJ) bin/libkorin-emukit.so
 	@mkdir -p bin
 	$(CXX) $(OPT) -pthread $(filter %.o,$^) -Lbin -lkorin-emukit '-Wl,-rpath,$$ORIGIN' $(KGPRL) $(GLLB) -o $@
+	strip $@
+
+# ---- GameCube (src/apps/gcemu) : le Gekko recompile (vers A64 sur le Pi, x86-64 sur le PC), le GX par GlKit sur un
+# thread a lui, montre par armgl_window (une sous-surface Wayland : l'image du GPU sans copie) ; les boucles du GX en C++
+# (gx_asm.asm est en FASMARM, pour Korin seulement : sans GX_ASM) ; RVZ / WIA par la zstd du systeme
+GC      := $(SRC)/apps/gcemu
+GC_F    := $(COMMON) -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -w -O3 -ffp-contract=off 	-I$(EK)/include -I$(ROOT)/tools/mesa/armgl -I$(GC) $(shell pkg-config --cflags libzstd)
+GC_OBJ  := $(patsubst $(GC)/%.cpp,$(B)/gcemu/%.o,$(wildcard $(GC)/*.cpp $(GC)/gc/*.cpp))
+$(B)/gcemu/%.o: $(GC)/%.cpp $(GEN)/emukit_abi.h $(wildcard $(GC)/*.h $(GC)/gc/*.h)
+	@mkdir -p $(dir $@)
+	$(CXX) $(GC_F) -c $< -o $@
+bin/gcemu: $(GC_OBJ) bin/libkorin-emukit.so
+	@mkdir -p bin
+	$(CXX) $(OPT) -pthread $(filter %.o,$^) -Lbin -lkorin-emukit '-Wl,-rpath,$$ORIGIN' $(KGPRL) $(GLLB) $(shell pkg-config --libs libzstd) -o $@
 	strip $@
 
 # ---- Game Library (src/apps/gamelib) : le lanceur des emulateurs, UIKit sans le son, les manettes (kport_pads.cpp) ;

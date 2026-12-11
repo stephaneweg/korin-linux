@@ -1,7 +1,7 @@
 #!/bin/bash
 # Fait les paquets .deb des apps de Korin (arbres de build-ports.sh et build-claudecode.sh) :
 # korin-ports-common, korin-arabesque, korin-koton, les émulateurs (korin-nesemu, -gbemu, -snesemu,
-# -gbaemu, -ndsemu, -n3dsemu), korin-gamelib, korin-claudecode.
+# -gbaemu, -ndsemu, -n3dsemu, -gcemu), korin-gamelib, korin-claudecode.
 # Versions : packages/versions.ini ; descriptions et dépendances hors bibliothèques :
 # packages/control.ini ; dépendances des programmes : leurs bibliothèques (ldd dans le
 # devroot, le même Debian que l'image), rattachées à leur paquet par dpkg -S.
@@ -51,7 +51,7 @@ lib_depends() {
     rm -rf "$t"
 }
 
-for pkg in korin-ports-common korin-arabesque korin-koton korin-nesemu korin-gbemu korin-snesemu korin-gbaemu korin-ndsemu korin-n3dsemu korin-gamelib korin-claudecode; do
+for pkg in korin-ports-common korin-arabesque korin-koton korin-nesemu korin-gbemu korin-snesemu korin-gbaemu korin-ndsemu korin-n3dsemu korin-gcemu korin-gamelib korin-claudecode; do
     src=$(tree_of "$pkg")
     [ -d "$src" ] || { echo "$pkg : $src absent (build-ports.sh, build-claudecode.sh)" >&2; exit 1; }
     ver=$(ini "$REPO/packages/versions.ini" pi4 "$pkg")
