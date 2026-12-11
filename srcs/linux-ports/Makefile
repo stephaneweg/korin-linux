@@ -242,9 +242,9 @@ bin/forge: $(FG_OBJ) $(UI_OBJ) $(B)/common/korin_paths.o $(B)/common/korin_threa
 # bin/libkorin-emukit.so, le vrai kit (src/kits/emukit/emukit.c, -DKPORT_EMUKIT) sur UIKit et AudioKit des ports
 # (common/emukit_kport.cpp : appels systeme, AppKit, manettes). Les manettes par libkorin-gamepad si elle est la (Korin
 # Linux : les reglages de Reglages > Manette, le clavier en manette 0 par korin-padkeys), sinon le clavier seul.
-#   make emus   -> bin/libkorin-emukit.so, bin/nesemu, bin/gbemu, bin/snesemu, bin/gbaemu, bin/gamelib
+#   make emus   -> bin/libkorin-emukit.so, bin/nesemu, bin/gbemu, bin/snesemu, bin/gbaemu, bin/ndsemu, bin/gamelib
 EK      := $(SRC)/kits/emukit
-EMUS    := nesemu gbemu snesemu gbaemu
+EMUS    := nesemu gbemu snesemu gbaemu ndsemu
 KGP     := $(shell pkg-config --exists korin-gamepad && echo 1)
 ifeq ($(KGP),1)
 KGPCF   := $(shell pkg-config --cflags korin-gamepad) -DKPORT_KORIN_GAMEPAD

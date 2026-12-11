@@ -130,6 +130,16 @@ APPS = {
         'req': {'fluidsynth-libs': '*'},
         'categories': 'Game;Emulator;', 'exec': 'gbaemu %f',
     },
+    'ndsemu': {
+        'summary': "Nintendo DS : l'émulateur Nintendo DS de Korin OS (GTK 4, EmuKit)",
+        'desc': "Joue les jeux .nds : les deux écrans, l'écran tactile à la souris, la 3D sur un thread à elle, le "
+                "recompilateur ARM vers AArch64 sur le Pi. Manettes et clavier comme sous Korin OS.",
+        'name': 'Nintendo DS', 'mime': '',
+        'bins': ['linux-ports/bin/ndsemu', 'linux-ports/bin/libkorin-emukit.so'],
+        'trees': ['src/apps/ndsemu/lang', 'skel/sd0/res/lang'],
+        'req': {'fluidsynth-libs': '*'},
+        'categories': 'Game;Emulator;', 'exec': 'ndsemu %f',
+    },
     'gamelib': {
         'summary': "Game Library : la bibliothèque de jeux de Korin OS (GTK 4), le lanceur des émulateurs",
         'desc': "Les jeux de ~/Korin/roms et des dossiers ajoutés, par console, avec leur image ; un double-clic les lance avec "
