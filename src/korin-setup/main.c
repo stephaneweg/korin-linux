@@ -731,7 +731,8 @@ install_page (void)
     gtk_box_append (GTK_BOX (box), S.progress_label);
     gtk_box_append (GTK_BOX (box), S.progress);
     gtk_box_append (GTK_BOX (box), exp);
-    gtk_box_append (GTK_BOX (box), S.done_box);
+    /* (S.done_box, Redémarrer ou Réessayer, va dans la barre du bas, hors du défilement :
+     * sur un petit écran, il reste visible sans descendre) */
     return box;
 }
 
@@ -906,6 +907,7 @@ activate (GtkApplication *app, gpointer data)
     g_signal_connect (S.next, "clicked", G_CALLBACK (on_next), NULL);
     gtk_box_append (GTK_BOX (buttons), S.back);
     gtk_box_append (GTK_BOX (buttons), S.next);
+    gtk_box_append (GTK_BOX (buttons), S.done_box);
     gtk_box_append (GTK_BOX (main), buttons);
     gtk_box_append (GTK_BOX (root), main);
 
