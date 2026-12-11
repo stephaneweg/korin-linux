@@ -9,12 +9,19 @@ executable('korin-settings',
   install : true)
 install_data('korin-settings.desktop', install_dir : get_option('datadir') / 'applications')
 
-foreach a : ['theme']
+# les volets et ce dont chacun a besoin en plus de GTK
+applets = {
+  'theme' : [],
+  'region' : [],
+  'wifi' : [libnm],
+  'sound' : [json_glib, m],
+}
+foreach a, deps : applets
   shared_module(a, 'applets' / a + '.c',
     name_prefix : '',
     include_directories : common_inc,
     link_with : common,
-    dependencies : [gtk],
+    dependencies : [gtk] + deps,
     install : true,
     install_dir : get_option('prefix') / 'lib' / 'korin' / 'applets')
 endforeach

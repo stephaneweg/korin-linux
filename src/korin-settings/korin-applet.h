@@ -31,6 +31,7 @@ typedef struct {
     GtkWidget *(*build) (KorinAppletHost *host);
     void (*apply) (KorinAppletHost *host);   /* NULL : le volet applique tout de suite */
     void (*close) (void);                    /* on quitte le volet (NULL : rien) */
+    const char *subtitle;  /* une ligne sous le titre (NULL : aucune) */
 } KorinApplet;
 
 /* ---- fournis par korin-settings (exportés : le module les trouve à son chargement) ---- */
@@ -49,3 +50,14 @@ GtkWindow *korin_applet_window (KorinAppletHost *host);
 char *korin_applet_run_root (const char *const *argv, GError **error);
 /* Une commande ordinaire : sa sortie (à libérer), NULL en cas d'échec. */
 char *korin_applet_run (const char *const *argv, GError **error);
+
+/* ---- les pièces des volets, au style de Korin OS ---- */
+
+/* Un titre de section (« Sortie principale préférée »). */
+GtkWidget *korin_applet_section (const char *text);
+/* Un texte d'aide, gris, sur plusieurs lignes au besoin. */
+GtkWidget *korin_applet_hint (const char *text);
+/* Une carte de lignes de réglage (GtkListBox) ; une ligne : un libellé à gauche, le contrôle
+ * à droite. */
+GtkWidget *korin_applet_card (void);
+GtkWidget *korin_applet_card_add (GtkWidget *card, const char *label, GtkWidget *control);

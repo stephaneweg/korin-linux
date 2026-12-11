@@ -1,0 +1,85 @@
+#!/bin/bash
+# settings-helper : la partie root des Réglages (korin-settings), lancée par pkexec
+# (action org.korin.settings.manage : mot de passe d'un administrateur, gardé quelques minutes).
+#
+#   settings-helper keyboard DISPOSITION [VARIANTE]   /etc/default/keyboard (console, écran de connexion,
+#                                                     nouvelles sessions)
+#   settings-helper locale fr_BE.UTF-8                la langue du système (à la prochaine session)
+#   settings-helper timezone Europe/Brussels          le fuseau horaire
+#   settings-helper country BE                        le pays du Wi-Fi (canaux permis), tout de suite et
+#                                                     au démarrage (cmdline.txt)
+#   settings-helper i2smic on|off                     le micro I2S (INMP441) au démarrage (config.txt)
+#
+# Plusieurs commandes à la suite : « settings-helper keyboard be '' -- timezone Europe/Brussels ».
+set -u
+CMDLINE=/boot/firmware/cmdline.txt
+CONFIG=/boot/firmware/config.txt
+
+fail() { echo "$*" >&2; exit 2; }
+check() { printf '%s' "$2" | grep -qE "$1" || fail "valeur refusée : $2"; }
+
+keyboard() {
+    check '^[a-z]{2,3}$' "$1"
+    check '^[a-z0-9_-]*$' "${2:-}"
+    cat > /etc/default/keyboard <<K
+# Clavier, réglé par les Réglages de Korin (Région).
+XKBMODEL="pc105"
+XKBLAYOUT="$1"
+XKBVARIANT="${2:-}"
+XKBOPTIONS=""
+BACKSPACE="guess"
+K
+    setupcon --save-only 2>/dev/null || true
+}
+
+locale_set() {
+    check '^[a-z]{2,3}_[A-Z]{2}\.UTF-8$' "$1"
+    if grep -q "^# *$1 " /etc/locale.gen; then
+        sed -i "s/^# *\($1 \)/\1/" /etc/locale.gen
+    elif ! grep -q "^$1 " /etc/locale.gen; then
+        echo "$1 UTF-8" >> /etc/locale.gen
+    fi
+    locale-gen >/dev/null || fail "locale-gen a échoué"
+    update-locale LANG="$1"
+}
+
+timezone() {
+    check '^[A-Za-z_+-]+(/[A-Za-z0-9_+-]+)*$' "$1"
+    [ -f "/usr/share/zoneinfo/$1" ] || fail "fuseau inconnu : $1"
+    timedatectl set-timezone "$1" 2>/dev/null || { ln -sf "/usr/share/zoneinfo/$1" /etc/localtime; echo "$1" > /etc/timezone; }
+}
+
+country() {
+    check '^[A-Z]{2}$' "$1"
+    iw reg set "$1" 2>/dev/null || true
+    if [ -f "$CMDLINE" ]; then
+        new="$(sed -e 's/ *cfg80211\.ieee80211_regdom=[A-Z]*//' "$CMDLINE" | tr -d '\n') cfg80211.ieee80211_regdom=$1"
+        echo "$new" > "$CMDLINE"
+    fi
+}
+
+# Le micro I2S MEMS (INMP441) : l'overlay adau7002-simple, entre deux lignes repères.
+i2smic() {
+    [ -f "$CONFIG" ] || fail "pas de $CONFIG"
+    sed -i '/^# korin-i2smic début$/,/^# korin-i2smic fin$/d' "$CONFIG"
+    case "$1" in
+        on) printf '# korin-i2smic début\ndtparam=i2s=on\ndtoverlay=adau7002-simple\n# korin-i2smic fin\n' >> "$CONFIG" ;;
+        off) ;;
+        *) fail "on ou off" ;;
+    esac
+}
+
+while [ $# -gt 0 ]; do
+    cmd=$1; shift
+    args=()
+    while [ $# -gt 0 ] && [ "$1" != "--" ]; do args+=("$1"); shift; done
+    [ $# -gt 0 ] && shift
+    case "$cmd" in
+        keyboard) keyboard "${args[@]}" ;;
+        locale) locale_set "${args[@]}" ;;
+        timezone) timezone "${args[@]}" ;;
+        country) country "${args[@]}" ;;
+        i2smic) i2smic "${args[@]}" ;;
+        *) fail "commande inconnue : $cmd" ;;
+    esac
+done

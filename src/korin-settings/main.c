@@ -20,7 +20,7 @@
 struct KorinAppletHost {
     GtkWidget *window;
     GtkWidget *side;         /* GtkListBox des volets */
-    GtkWidget *title;
+    GtkWidget *title, *subtitle;
     GtkWidget *scroll;       /* le contenu du volet */
     GtkWidget *bottom;       /* la barre du bas */
     GtkWidget *message;
@@ -100,6 +100,56 @@ korin_applet_run_root (const char *const *argv, GError **error)
     return run_argv ((const char *const *) a->pdata, error);
 }
 
+/* ---- les pièces des volets ---- */
+
+GtkWidget *
+korin_applet_section (const char *text)
+{
+    GtkWidget *l = gtk_label_new (text);
+
+    gtk_label_set_xalign (GTK_LABEL (l), 0);
+    gtk_widget_add_css_class (l, "korin-section");
+    return l;
+}
+
+GtkWidget *
+korin_applet_hint (const char *text)
+{
+    GtkWidget *l = gtk_label_new (text);
+
+    gtk_label_set_xalign (GTK_LABEL (l), 0);
+    gtk_label_set_wrap (GTK_LABEL (l), TRUE);
+    gtk_widget_add_css_class (l, "korin-hint");
+    return l;
+}
+
+GtkWidget *
+korin_applet_card (void)
+{
+    GtkWidget *card = gtk_list_box_new ();
+
+    gtk_list_box_set_selection_mode (GTK_LIST_BOX (card), GTK_SELECTION_NONE);
+    gtk_widget_add_css_class (card, "korin-card");
+    return card;
+}
+
+GtkWidget *
+korin_applet_card_add (GtkWidget *card, const char *label, GtkWidget *control)
+{
+    GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 12);
+    GtkWidget *l = gtk_label_new (label);
+
+    gtk_label_set_xalign (GTK_LABEL (l), 0);
+    gtk_widget_set_hexpand (l, TRUE);
+    gtk_box_append (GTK_BOX (row), l);
+    if (control) {
+        gtk_widget_set_valign (control, GTK_ALIGN_CENTER);
+        gtk_box_append (GTK_BOX (row), control);
+    }
+    gtk_list_box_append (GTK_LIST_BOX (card), row);
+    return row;
+}
+
 /* ---- les volets ----------------------------------------------------------------- */
 
 static int
@@ -150,6 +200,8 @@ open_applet (const KorinApplet *a)
         H.current->close ();
     H.current = a;
     gtk_label_set_text (GTK_LABEL (H.title), a->title ? a->title : a->label);
+    gtk_label_set_text (GTK_LABEL (H.subtitle), a->subtitle ? a->subtitle : "");
+    gtk_widget_set_visible (H.subtitle, a->subtitle != NULL);
     korin_applet_set_message (&H, NULL, FALSE);
     korin_applet_set_button (&H, NULL);
     gtk_widget_set_visible (H.apply, a->apply != NULL);
@@ -230,7 +282,15 @@ activate (GtkApplication *app, gpointer data)
     gtk_header_bar_set_decoration_layout (GTK_HEADER_BAR (header), ":minimize,maximize,close");
     H.title = gtk_label_new ("");
     gtk_widget_add_css_class (H.title, "korin-pane-title");
-    gtk_header_bar_pack_start (GTK_HEADER_BAR (header), H.title);
+    gtk_label_set_xalign (GTK_LABEL (H.title), 0);
+    H.subtitle = gtk_label_new ("");
+    gtk_widget_add_css_class (H.subtitle, "korin-pane-subtitle");
+    gtk_label_set_xalign (GTK_LABEL (H.subtitle), 0);
+    GtkWidget *titles = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_valign (titles, GTK_ALIGN_CENTER);
+    gtk_box_append (GTK_BOX (titles), H.title);
+    gtk_box_append (GTK_BOX (titles), H.subtitle);
+    gtk_header_bar_pack_start (GTK_HEADER_BAR (header), titles);
     gtk_header_bar_set_title_widget (GTK_HEADER_BAR (header), gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0));
     gtk_widget_add_css_class (header, "korin-pane-header");
 

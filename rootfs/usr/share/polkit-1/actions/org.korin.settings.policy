@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Les Réglages (korin-settings) changent les réglages du système par settings-helper. -->
+<policyconfig>
+  <vendor>Korin Linux</vendor>
+  <action id="org.korin.settings.manage">
+    <description>Changer les réglages du système</description>
+    <message>Les Réglages demandent votre mot de passe pour changer les réglages du système.</message>
+    <icon_name>preferences-system</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/korin/settings-helper</annotate>
+  </action>
+</policyconfig>

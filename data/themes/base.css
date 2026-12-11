@@ -547,3 +547,33 @@ gridview > child:selected {
     background-color: @korin_accent_light;
     color: @korin_text1;
 }
+
+.korin-pane-subtitle {
+    font-size: 13px;
+    color: @korin_text2;
+}
+
+.korin-card > row {
+    background: none;
+}
+
+.korin-card dropdown > button {
+    min-width: 180px;
+}
+
+/* les listes d'un volet (villes, réseaux) */
+.korin-pane-list {
+    background-color: @korin_surface;
+    border: 1px solid @korin_line;
+    border-radius: 8px;
+}
+
+.korin-pane-list > row {
+    min-height: 34px;
+    padding: 0 10px;
+}
+
+.korin-wifi-detail {
+    color: @korin_text2;
+    font-size: 13px;
+}
