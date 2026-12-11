@@ -21,6 +21,7 @@ applets = {
   'mouse' : [m],
   'printers' : [],
   'users' : [],
+  'software' : [],
 }
 foreach a, deps : applets
   shared_module(a, 'applets' / a + '.c',
