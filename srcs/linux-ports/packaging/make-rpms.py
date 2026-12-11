@@ -140,6 +140,17 @@ APPS = {
         'req': {'fluidsynth-libs': '*'},
         'categories': 'Game;Emulator;', 'exec': 'ndsemu %f',
     },
+    'n3dsemu': {
+        'summary': "Nintendo 3DS : l'émulateur Nintendo 3DS de Korin OS (GTK 4, EmuKit, OpenGL ES 3)",
+        'desc': "Joue les jeux .3ds, .cci, .cxi et .3dsx : l'ARM11 recompilé (AArch64 sur le Pi, x86-64 sur le PC), le GPU "
+                "par OpenGL ES 3 (Mesa), sinon le rendu logiciel. Manettes et clavier comme sous Korin OS.",
+        'name': 'Nintendo 3DS', 'mime': '',
+        'bins': ['linux-ports/bin/n3dsemu', 'linux-ports/bin/libkorin-emukit.so'],
+        'files': ['src/apps/n3dsemu/sysfont.bcfnt'],
+        'trees': ['src/apps/n3dsemu/lang', 'skel/sd0/res/lang'],
+        'req': {'fluidsynth-libs': '*', 'libglvnd-egl': '*', 'libglvnd-gles': '*'},
+        'categories': 'Game;Emulator;', 'exec': 'n3dsemu %f',
+    },
     'gamelib': {
         'summary': "Game Library : la bibliothèque de jeux de Korin OS (GTK 4), le lanceur des émulateurs",
         'desc': "Les jeux de ~/Korin/roms et des dossiers ajoutés, par console, avec leur image ; un double-clic les lance avec "

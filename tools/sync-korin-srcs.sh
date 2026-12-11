@@ -21,6 +21,8 @@ paths=(
     linux-ports/packaging/make-rpms.py
     # les interfaces des kits (tools/kits/abi2c.py en fait les en-têtes C)
     tools/kits/abi2c.py
+    # GlKit (OpenGL ES 3 pour l'app : linux-ports/common/glkit_egl.cpp le refait sur l'EGL du système)
+    tools/mesa/armgl/armgl.h
     src/kits/uikit/include src/kits/uikit/uikit.abi src/kits/uikit/uikit.inc
     src/kits/audiokit/audiokit.abi src/kits/audiokit/audiokit.inc
     src/kits/netkit/netkit.abi src/kits/netkit/netkit.inc
@@ -31,7 +33,7 @@ paths=(
     src/apps/arabesque src/apps/koton src/bin/llm src/apps/fmtracker/ins skel/sd0/res/lang
     # les émulateurs (NES, Game Boy, SNES, GBA) : leur cœur C++ et main.cpp, sur EmuKit (src/kits/emukit/emukit.c,
     # compilé dans libkorin-emukit.so par linux-ports : make emus)
-    src/kits/emukit src/inc/pad.inc src/apps/nesemu src/apps/gbemu src/apps/snesemu src/apps/gbaemu src/apps/ndsemu
+    src/kits/emukit src/inc/pad.inc src/apps/nesemu src/apps/gbemu src/apps/snesemu src/apps/gbaemu src/apps/ndsemu src/apps/n3dsemu
     # Game Library (le lanceur des émulateurs) : son main.cpp, sur UIKit des ports
     src/apps/gamelib src/inc/gamepad.h
     # Claude Code : le frontal egui (egui-korin : dépendance par chemin, même hors de Korin)

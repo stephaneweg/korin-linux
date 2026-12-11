@@ -252,12 +252,12 @@ KGPLB   := $(shell pkg-config --libs korin-gamepad)
 # (les emulateurs, lies a libkorin-emukit, trouvent ainsi libkorin-gamepad hors des dossiers habituels)
 KGPRL   := -Wl,-rpath-link,$(shell pkg-config --variable=libdir korin-gamepad)
 endif
-EK_PIC  := $(patsubst %,$(B)/pic/common/%.o,uikit_gtk audiokit_fluid korin_paths korin_thread korin_sys emukit_kport kport_pads $(WL_PROTO)) \
+EK_PIC  := $(patsubst %,$(B)/pic/common/%.o,uikit_gtk audiokit_fluid korin_paths korin_thread korin_sys emukit_kport kport_pads glkit_egl $(WL_PROTO)) \
 	$(B)/pic/emukit.o
 # (les coeurs : comme tools/emu/build.sh, -O3 sans erreurs de calcul a guetter)
 EMU_F   := $(COMMON) $(APPF) -O3 -fno-math-errno -fno-trapping-math -I$(EK)/include
 
-emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS)) bin/gamelib
+emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS)) bin/n3dsemu bin/gamelib
 
 $(GEN)/emukit_abi.h: $(EK)/emukit.abi $(ROOT)/tools/kits/abi2c.py
 	@mkdir -p $(GEN)
@@ -268,6 +268,10 @@ $(B)/pic/common/%.o: common/%.cpp $(HDRS) common/emukit_kport.h $(B)/common/.kgp
 $(B)/pic/common/%.o: $(GEN)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) -fPIC $(shell pkg-config --cflags wayland-client) -c $< -o $@
+# (GlKit sur l'EGL du systeme : 3DS, GameCube, N64 rendent par le GPU, Mesa sur le Pi : V3D)
+$(B)/pic/common/glkit_egl.o: common/glkit_egl.cpp $(HDRS) $(ROOT)/tools/mesa/armgl/armgl.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(COMMON) $(SHIMF) -I$(ROOT)/tools/mesa/armgl -fPIC -c $< -o $@
 $(B)/pic/emukit.o: $(EK)/emukit.c common/emukit_kport.h
 	@mkdir -p $(dir $@)
 	$(CC) $(OPT) -g0 -fPIC -std=gnu11 -fvisibility=hidden -DKPORT_EMUKIT -Icommon -Wall -Wno-unused-function -c $< -o $@
@@ -278,7 +282,7 @@ $(B)/common/.kgp-%:
 	@touch $@
 bin/libkorin-emukit.so: $(EK_PIC)
 	@mkdir -p bin
-	$(CXX) -shared $(OPT) -pthread $^ -Wl,-soname,libkorin-emukit.so $(WRAP) $(LIBS) $(KGPLB) -o $@
+	$(CXX) -shared $(OPT) -pthread $^ -Wl,-soname,libkorin-emukit.so $(WRAP) $(LIBS) $(KGPLB) $(GLLB) -o $@
 	strip --strip-unneeded $@
 
 define EMU_RULES
@@ -291,6 +295,29 @@ bin/$(1): $(patsubst $(SRC)/apps/$(1)/%.cpp,$(B)/$(1)/%.o,$(wildcard $(SRC)/apps
 	strip $$@
 endef
 $(foreach e,$(EMUS),$(eval $(call EMU_RULES,$(e))))
+
+# ---- Nintendo 3DS (src/apps/n3dsemu) : l'ARM11 recompile (vers A64 sur le Pi, x86-64 sur le PC), le PICA200 par GlKit
+# (n3ds_gl.cpp, -DN3DS_ARMPI : le GPU par Mesa, sinon le rendu logiciel) ; comme tools/emu/build.sh et tools/pc/apps.sh
+# (le Pi : les boucles de n3ds_kern.S ; le PC : -mssse3, les permutations des vertex shaders en un PSHUFB)
+N3      := $(SRC)/apps/n3dsemu
+ARCH    := $(shell uname -m)
+N3_F    := $(COMMON) -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -w -O3 -fno-math-errno -fno-trapping-math 	-DN3DS_ARMPI -I$(EK)/include -I$(ROOT)/tools/mesa/armgl -I$(N3)
+N3_OBJ  := $(patsubst $(N3)/%.cpp,$(B)/n3dsemu/%.o,$(wildcard $(N3)/*.cpp $(N3)/n3ds/*.cpp))
+ifeq ($(ARCH),x86_64)
+N3_F    += -mssse3
+else
+N3_OBJ  += $(B)/n3dsemu/n3ds/n3ds_kern.o
+endif
+$(B)/n3dsemu/%.o: $(N3)/%.cpp $(GEN)/emukit_abi.h $(wildcard $(N3)/n3ds/*.h)
+	@mkdir -p $(dir $@)
+	$(CXX) $(N3_F) -c $< -o $@
+$(B)/n3dsemu/%.o: $(N3)/%.S
+	@mkdir -p $(dir $@)
+	$(CC) -c $< -o $@
+bin/n3dsemu: $(N3_OBJ) bin/libkorin-emukit.so
+	@mkdir -p bin
+	$(CXX) $(OPT) -pthread $(filter %.o,$^) -Lbin -lkorin-emukit '-Wl,-rpath,$$ORIGIN' $(KGPRL) $(GLLB) -o $@
+	strip $@
 
 # ---- Game Library (src/apps/gamelib) : le lanceur des emulateurs, UIKit sans le son, les manettes (kport_pads.cpp) ;
 # /apps/<emu>.app/main -> bin/<emu> (korin_paths.cpp), lance par f_spawn (gamelib/linux_main.cpp)
