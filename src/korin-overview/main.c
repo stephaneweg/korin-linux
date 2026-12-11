@@ -41,7 +41,7 @@ static struct {
     GtkWidget *dash, *dash_box;
     GtkWidget *desks, *desks_box;
 
-    GtkWidget *grid_win, *search, *pills, *stack, *dots, *prev, *next, *empty;
+    GtkWidget *grid_win, *grid_body, *search, *pills, *stack, *dots, *prev, *next, *empty;
     GPtrArray *apps; /* d'App */
     char *category;  /* "" : toutes */
     int page, pages;
@@ -168,7 +168,7 @@ set_scale (gboolean on)
 /* Le carrousel des bureaux (greffon korin-overview de Wayfire) quand il est chargé ;
  * sinon l'exposé de scale, avec le voile et les pilules des bureaux. */
 static gboolean
-carousel_call (const char *method, const char *data)
+carousel_call_full (const char *method, const char *data, int *row_bottom)
 {
     /* (sans message : le greffon absent répond « No such method ») */
     g_autoptr (GError) err = NULL;
@@ -177,7 +177,15 @@ carousel_call (const char *method, const char *data)
     if (!ipc ())
         return FALSE;
     g_autoptr (JsonNode) r = korin_wfipc_call (O.ipc, m, d, &err);
+    if (r && row_bottom && JSON_NODE_HOLDS_OBJECT (r))
+        *row_bottom = json_object_get_int_member_with_default (json_node_get_object (r), "row_bottom", 0);
     return r != NULL;
+}
+
+static gboolean
+carousel_call (const char *method, const char *data)
+{
+    return carousel_call_full (method, data, NULL);
 }
 
 /* L'état de la vue est publié sur le bus de session (action « open » de
@@ -1033,16 +1041,21 @@ show_grid (gboolean show)
         /* (la grille s'arrête au-dessus du dash, qui reste visible et cliquable :
          * « Applications » la referme ; les bureaux sont cachés derrière la recherche) */
         gtk_widget_set_visible (O.desks, FALSE);
+        int top = 0;
         if (O.carousel) {
-            /* le carrousel s'efface sous la grille */
-            carousel_call ("apps", "{\"on\": true}");
+            /* les bureaux se rangent en miniatures en haut ; la grille commence sous eux */
+            carousel_call_full ("apps", "{\"on\": true}", &top);
         } else {
             /* (scale s'arrête sous la grille, opaque : sous Wayfire 0.9, il garderait le
              * pointeur et le dash ne recevrait plus les clics) */
             set_scale (FALSE);
             gtk_widget_add_css_class (O.veil, "deep");
         }
+        gtk_layer_set_margin (GTK_WINDOW (O.grid_win), GTK_LAYER_SHELL_EDGE_TOP, top);
+        /* (la grille monte d'en bas : l'animation repart à chaque ouverture) */
+        gtk_widget_remove_css_class (O.grid_body, "rising");
         gtk_window_present (GTK_WINDOW (O.grid_win));
+        gtk_widget_add_css_class (O.grid_body, "rising");
         gtk_widget_grab_focus (O.search);
     } else {
         gtk_widget_set_visible (O.grid_win, FALSE);
@@ -1156,6 +1169,8 @@ build_grid (void)
     gtk_layer_set_margin (GTK_WINDOW (O.grid_win), GTK_LAYER_SHELL_EDGE_BOTTOM, 100);
 
     GtkWidget *root = gtk_box_new (GTK_ORIENTATION_VERTICAL, 14);
+    O.grid_body = root;
+    gtk_widget_add_css_class (root, "korin-apps-body");
     gtk_widget_set_margin_top (root, 26);
     gtk_widget_set_margin_bottom (root, 16);
 

@@ -25,6 +25,7 @@
 #include <wayfire/opengl.hpp>
 #include <wayfire/output.hpp>
 #include <wayfire/output-layout.hpp>
+#include <wayfire/workarea.hpp>
 #include <wayfire/per-output-plugin.hpp>
 #include <wayfire/plugin.hpp>
 #include <wayfire/region.hpp>
@@ -67,7 +68,10 @@ constexpr double GAP_RATIO   = 0.045;  /* écart entre deux bureaux : 4,5 % de l
 constexpr double CENTER_Y    = 0.465;  /* centre vertical du carrousel (le dash est en bas) */
 constexpr double NEIGHBOR_DIM = 0.80;  /* les voisins, un peu assombris */
 constexpr double BG_DIM      = 0.32;   /* le fond de la vue : le fond d'écran assombri */
-constexpr double APPS_DIM    = 0.12;   /* sous la grille des applications */
+constexpr double ROW_HEIGHT  = 0.13;   /* la rangée des bureaux au-dessus de la grille */
+constexpr int    ROW_GAP     = 14;     /* entre les miniatures de la rangée, et sous la barre */
+constexpr double ROW_DIM     = 0.82;   /* les bureaux de la rangée autres que le courant */
+constexpr double APPS_BG_DIM = 0.20;   /* le fond sous la grille */
 constexpr int WHEEL_GAP_MS   = 350;    /* un bureau par geste de molette */
 
 static double ease_out_cubic(double t)
@@ -531,6 +535,7 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
     bool active  = false;
     bool closing = false;
     bool apps    = false;
+    bool plugin_on = false; /* activé auprès de la sortie (rendu dès le début de la fermeture) */
     wf::point_t start_ws{0, 0};
     int target = 0;     /* l'indice du bureau au centre (grille d'une rangée) */
     int64_t last_wheel = 0;
@@ -538,7 +543,8 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
     anim_t center;      /* position du carrousel, en bureaux */
     anim_t scale;       /* taille du bureau du milieu (1 : tout l'écran) */
     anim_t cy;          /* centre vertical, en fraction de la hauteur */
-    anim_t dim_all;     /* 1, ou presque rien sous la grille des applications */
+    anim_t dim_all;     /* luminosité de tous les bureaux */
+    anim_t row;         /* 0 : carrousel ; 1 : rangée en haut (grille des applications) */
     anim_t bg;          /* luminosité du fond */
 
     bool first_frame  = false;
@@ -594,21 +600,39 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
         double gap = og.width * GAP_RATIO * std::min(1.0, (1.0 - s) / (1.0 - THUMB_SCALE));
         double y   = og.height * (double)cy - h / 2;
         double da  = dim_all;
+        double r   = row;
+        int n = desk_count();
 
         std::vector<desk_place_t> places;
-        for (int i = 0; i < desk_count(); i++)
+        for (int i = 0; i < n; i++)
         {
             double x = og.width / 2.0 + (i - c) * (w + gap) - w / 2;
-            if ((x + w < 0) || (x > og.width))
+            double rx = x, ry = y, rw = w, rh = h;
+
+            /* les voisins s'assombrissent à mesure qu'ils s'éloignent du centre */
+            double off = std::min(1.0, std::abs(i - c));
+            double d   = 1.0 - off * (1.0 - NEIGHBOR_DIM);
+
+            if (r > 0)
+            {
+                /* vers la rangée du haut : chaque bureau glisse vers sa miniature */
+                auto t = row_rect(i);
+                rx = x + (t.x - x) * r;
+                ry = y + (t.y - y) * r;
+                rw = w + (t.width - w) * r;
+                rh = h + (t.height - h) * r;
+                double td = (i == target) ? 1.0 : ROW_DIM;
+                d = d + (td - d) * r;
+            }
+
+            if ((rx + rw < 0) || (rx > og.width))
             {
                 continue;
             }
 
-            /* les voisins s'assombrissent à mesure qu'ils s'éloignent du centre */
-            double off = std::min(1.0, std::abs(i - c));
-            double d   = (1.0 - off * (1.0 - NEIGHBOR_DIM)) * da;
             places.push_back({desk_point(i),
-                {(int)std::round(x), (int)std::round(y), (int)std::round(w), (int)std::round(h)}, (float)d});
+                {(int)std::round(rx), (int)std::round(ry), (int)std::round(rw), (int)std::round(rh)},
+                (float)(d * da)});
         }
 
         /* le plus proche du centre en dernier : dessiné par-dessus */
@@ -619,9 +643,30 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
         return places;
     }
 
+    /* La miniature du bureau i dans la rangée du haut (sous la barre de menus). */
+    wf::geometry_t row_rect(int i)
+    {
+        auto og = output->get_relative_geometry();
+        auto wa = output->workarea->get_workarea();
+        int n   = desk_count();
+        int h   = (int)std::round(og.height * ROW_HEIGHT);
+        int w   = (int)std::round(h * double(og.width) / og.height);
+        int x0  = (og.width - (n * w + (n - 1) * ROW_GAP)) / 2;
+        return {x0 + i * (w + ROW_GAP), wa.y + ROW_GAP, w, h};
+    }
+
+    /* Le bas de la rangée, compté depuis le haut de la zone utile (la grille commence là). */
+    int row_bottom()
+    {
+        auto wa = output->workarea->get_workarea();
+        auto t  = row_rect(0);
+        return t.y + t.height - wa.y;
+    }
+
     bool animating()
     {
-        return center.running() || scale.running() || cy.running() || dim_all.running() || bg.running();
+        return center.running() || scale.running() || cy.running() || dim_all.running() ||
+               bg.running() || row.running();
     }
 
     wf::effect_hook_t pre_frame = [=] ()
@@ -630,7 +675,7 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
         {
             /* les textures des bureaux sont prêtes : l'animation commence ici */
             first_frame = false;
-            for (anim_t *a : {&center, &scale, &cy, &dim_all, &bg})
+            for (anim_t *a : {&center, &scale, &cy, &dim_all, &bg, &row})
             {
                 a->restart();
             }
@@ -666,6 +711,12 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
             if (closing)
             {
                 /* (rouvert pendant la fermeture : repart d'où il en est) */
+                if (!plugin_on && !output->activate_plugin(&grab_interface))
+                {
+                    return false;
+                }
+
+                plugin_on = true;
                 closing = false;
                 scale.animate(THUMB_SCALE, OPEN_MS);
                 cy.animate(CENTER_Y, OPEN_MS);
@@ -682,6 +733,8 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
             return false;
         }
 
+        plugin_on = true;
+
         active   = true;
         closing  = false;
         apps     = false;
@@ -691,6 +744,7 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
         scale.set(1.0);
         cy.set(0.5);
         dim_all.set(1.0);
+        row.set(0.0);
         bg.set(1.0);
         scale.animate(THUMB_SCALE, OPEN_MS);
         cy.animate(CENTER_Y, OPEN_MS);
@@ -725,10 +779,16 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
         closing = true;
         apps    = false;
         output->wset()->set_workspace(desk_point(target));
+        /* La vue est finie pour les autres dès maintenant (évènement
+         * plugin-activation-state-changed) : le dash et la grille s'en vont pendant
+         * que le bureau revient à sa taille. */
+        output->deactivate_plugin(&grab_interface);
+        plugin_on = false;
         center.animate(target, CLOSE_MS);
         scale.animate(1.0, CLOSE_MS);
         cy.animate(0.5, CLOSE_MS);
         dim_all.animate(1.0, CLOSE_MS);
+        row.animate(0.0, CLOSE_MS);
         bg.animate(1.0, CLOSE_MS);
         output->render->schedule_redraw();
     }
@@ -752,8 +812,8 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
         }
 
         apps = on;
-        dim_all.animate(on ? APPS_DIM : 1.0, APPS_MS);
-        bg.animate(on ? BG_DIM * 0.6 : BG_DIM, APPS_MS);
+        row.animate(on ? 1.0 : 0.0, APPS_MS);
+        bg.animate(on ? APPS_BG_DIM : BG_DIM, APPS_MS);
         output->render->schedule_redraw();
     }
 
@@ -775,7 +835,12 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
             node = nullptr;
         }
 
-        output->deactivate_plugin(&grab_interface);
+        if (plugin_on)
+        {
+            output->deactivate_plugin(&grab_interface);
+            plugin_on = false;
+        }
+
         output->render->schedule_redraw();
     }
 
@@ -811,12 +876,24 @@ class overview_t : public wf::per_output_plugin_instance_t, public wf::keyboard_
 
     void click(wf::pointf_t p)
     {
-        if (!active || closing || apps)
+        if (!active || closing)
         {
             return;
         }
 
         auto d = desk_at(p);
+        if (apps)
+        {
+            /* (la grille couvre le reste) une miniature de la rangée : ce bureau-là */
+            if (d)
+            {
+                target = desk_index(d->ws);
+                close();
+            }
+
+            return;
+        }
+
         if (!d)
         {
             /* un clic sur le fond : retour au bureau du centre */
@@ -1008,6 +1085,7 @@ class overview_plugin_t : public wf::plugin_interface_t, public wf::per_output_t
             f(o, data);
             nlohmann::json r = wf::ipc::json_ok();
             r["open"] = o->is_active();
+            r["row_bottom"] = o->row_bottom();
             return r;
         };
     }
