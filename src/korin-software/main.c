@@ -24,6 +24,7 @@ static struct {
     KorinCatalog *catalog;
     GHashTable *installed;   /* paquet -> version */
     GPtrArray *upgradable;   /* « paquet version » */
+    GHashTable *expanded;    /* catégories dépliées (id) */
     gboolean busy;
 } S;
 
@@ -276,37 +277,106 @@ item_row (KorinCatalogItem *it)
     return row_new (texts_new (it->name, it->description), gtk_label_new (inst ? "Installé" : ""), button);
 }
 
-static GtkWidget *
-header_row (const char *title, const char *sub)
+/* ---- les trois pages ----------------------------------------------------- */
+
+/* Une catégorie du catalogue, repliée ou dépliée comme dans l'assistant. */
+typedef struct {
+    char *id;
+    GtkWidget *revealer, *arrow;
+} Fold;
+
+static void
+fold_free (gpointer data, GClosure *closure)
 {
-    GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-    GtkWidget *l = gtk_label_new (title);
-    gtk_widget_add_css_class (l, "software-category");
-    gtk_label_set_xalign (GTK_LABEL (l), 0);
-    gtk_box_append (GTK_BOX (box), l);
-    if (sub && *sub) {
-        GtkWidget *s = gtk_label_new (sub);
-        gtk_widget_add_css_class (s, "setup-row-sub");
-        gtk_label_set_xalign (GTK_LABEL (s), 0);
-        gtk_box_append (GTK_BOX (box), s);
+    Fold *f = data;
+    g_free (f->id);
+    g_free (f);
+}
+
+static void
+fold_toggle (Fold *f)
+{
+    gboolean open = !gtk_revealer_get_reveal_child (GTK_REVEALER (f->revealer));
+    gtk_revealer_set_reveal_child (GTK_REVEALER (f->revealer), open);
+    gtk_button_set_icon_name (GTK_BUTTON (f->arrow), open ? "pan-down-symbolic" : "pan-end-symbolic");
+    /* (gardé d'un rechargement à l'autre : après une installation, la catégorie reste ouverte) */
+    if (open)
+        g_hash_table_add (S.expanded, g_strdup (f->id));
+    else
+        g_hash_table_remove (S.expanded, f->id);
+}
+
+static void
+on_fold_arrow (GtkButton *b, gpointer data)
+{
+    fold_toggle (data);
+}
+
+static void
+on_fold_click (GtkGestureClick *g, int n, double x, double y, gpointer data)
+{
+    fold_toggle (data);
+}
+
+static GtkWidget *
+category_box (KorinCatalogCategory *k)
+{
+    guint inst = 0;
+    for (guint i = 0; i < k->items->len; i++)
+        inst += item_installed (g_ptr_array_index (k->items, i));
+
+    Fold *f = g_new0 (Fold, 1);
+    f->id = g_strdup (k->id);
+    f->arrow = gtk_button_new_from_icon_name ("pan-end-symbolic");
+    gtk_widget_add_css_class (f->arrow, "flat");
+    gtk_widget_set_valign (f->arrow, GTK_ALIGN_CENTER);
+    gtk_widget_set_tooltip_text (f->arrow, "Voir les logiciels");
+    g_signal_connect_data (f->arrow, "clicked", G_CALLBACK (on_fold_arrow), f, fold_free, 0);
+
+    GtkWidget *texts = texts_new (k->name, k->description);
+    GtkGesture *click = gtk_gesture_click_new ();
+    g_signal_connect (click, "released", G_CALLBACK (on_fold_click), f);
+    gtk_widget_add_controller (texts, GTK_EVENT_CONTROLLER (click));
+
+    g_autofree char *count = g_strdup_printf ("%u installé%s sur %u", inst, inst > 1 ? "s" : "", k->items->len);
+    GtkWidget *head = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 12);
+    GtkWidget *cl = gtk_label_new (count);
+    gtk_widget_add_css_class (cl, "setup-row-sub");
+    gtk_box_append (GTK_BOX (head), texts);
+    gtk_box_append (GTK_BOX (head), cl);
+    gtk_box_append (GTK_BOX (head), f->arrow);
+    gtk_widget_set_margin_top (head, 6);
+    gtk_widget_set_margin_bottom (head, 6);
+    gtk_widget_set_margin_start (head, 10);
+    gtk_widget_set_margin_end (head, 8);
+
+    GtkWidget *items = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_margin_start (items, 24);
+    gtk_widget_set_margin_bottom (items, 6);
+    for (guint i = 0; i < k->items->len; i++)
+        gtk_box_append (GTK_BOX (items), item_row (g_ptr_array_index (k->items, i)));
+    f->revealer = gtk_revealer_new ();
+    gtk_revealer_set_transition_duration (GTK_REVEALER (f->revealer), 150);
+    gtk_revealer_set_child (GTK_REVEALER (f->revealer), items);
+    if (g_hash_table_contains (S.expanded, k->id) || g_getenv ("KORIN_SOFTWARE_EXPAND")) {
+        gtk_revealer_set_transition_duration (GTK_REVEALER (f->revealer), 0);
+        gtk_revealer_set_reveal_child (GTK_REVEALER (f->revealer), TRUE);
+        gtk_button_set_icon_name (GTK_BUTTON (f->arrow), "pan-down-symbolic");
+        gtk_revealer_set_transition_duration (GTK_REVEALER (f->revealer), 150);
     }
-    gtk_widget_set_margin_top (box, 14);
-    gtk_widget_set_margin_bottom (box, 4);
-    gtk_widget_set_margin_start (box, 10);
+
+    GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_box_append (GTK_BOX (box), head);
+    gtk_box_append (GTK_BOX (box), f->revealer);
     return box;
 }
 
 static void
-list_add (GtkWidget *list, GtkWidget *child, gboolean header)
+list_add (GtkWidget *list, GtkWidget *child)
 {
     gtk_list_box_append (GTK_LIST_BOX (list), child);
-    GtkListBoxRow *row = GTK_LIST_BOX_ROW (gtk_widget_get_parent (child));
-    gtk_list_box_row_set_activatable (row, FALSE);
-    if (header)
-        gtk_widget_add_css_class (GTK_WIDGET (row), "software-header");
+    gtk_list_box_row_set_activatable (GTK_LIST_BOX_ROW (gtk_widget_get_parent (child)), FALSE);
 }
-
-/* ---- les trois pages ----------------------------------------------------- */
 
 static void
 fill_catalog (void)
@@ -316,11 +386,8 @@ fill_catalog (void)
         return;
     for (guint c = 0; c < S.catalog->categories->len; c++) {
         KorinCatalogCategory *k = g_ptr_array_index (S.catalog->categories, c);
-        if (!k->items->len)
-            continue;
-        list_add (S.catalog_list, header_row (k->name, k->description), TRUE);
-        for (guint i = 0; i < k->items->len; i++)
-            list_add (S.catalog_list, item_row (g_ptr_array_index (k->items, i)), FALSE);
+        if (k->items->len)
+            list_add (S.catalog_list, category_box (k));
     }
 }
 
@@ -333,7 +400,7 @@ fill_installed (void)
     for (guint i = 0; S.catalog && i < S.catalog->items->len; i++) {
         KorinCatalogItem *it = g_ptr_array_index (S.catalog->items, i);
         if (item_installed (it)) {
-            list_add (S.installed_list, item_row (it), FALSE);
+            list_add (S.installed_list, item_row (it));
             any = TRUE;
         }
     }
@@ -346,11 +413,11 @@ fill_installed (void)
         g_autofree char *sub = g_strdup_printf ("Version %s", (char *) g_hash_table_lookup (S.installed, pkg));
         GtkWidget *b = gtk_button_new_with_label ("Retirer");
         g_signal_connect_data (b, "clicked", G_CALLBACK (on_remove_package), g_strdup (pkg), closure_free, 0);
-        list_add (S.installed_list, row_new (texts_new (pkg, sub), gtk_label_new ("App de Korin"), b), FALSE);
+        list_add (S.installed_list, row_new (texts_new (pkg, sub), gtk_label_new ("App de Korin"), b));
         any = TRUE;
     }
     if (!any)
-        list_add (S.installed_list, row_new (texts_new ("Aucun logiciel du catalogue", ""), NULL, NULL), FALSE);
+        list_add (S.installed_list, row_new (texts_new ("Aucun logiciel du catalogue", ""), NULL, NULL));
 }
 
 static void
@@ -361,7 +428,7 @@ fill_updates (void)
     for (guint i = 0; i < n; i++) {
         g_auto (GStrv) f = g_strsplit (g_ptr_array_index (S.upgradable, i), " ", 2);
         g_autofree char *sub = g_strdup_printf ("Nouvelle version %s", f[1] ? f[1] : "");
-        list_add (S.updates_list, row_new (texts_new (f[0], sub), NULL, NULL), FALSE);
+        list_add (S.updates_list, row_new (texts_new (f[0], sub), NULL, NULL));
     }
     g_autofree char *info = !S.upgradable ? g_strdup ("Cherchez les mises à jour pour relire les dépôts.")
                             : n ? g_strdup_printf (n > 1 ? "%u mises à jour disponibles." : "%u mise à jour disponible.", n)
@@ -575,6 +642,7 @@ activate (GtkApplication *app, gpointer data)
     gtk_box_append (GTK_BOX (root), S.busy_bar);
     gtk_window_set_child (GTK_WINDOW (S.window), root);
 
+    S.expanded = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
     load_installed ();
     fetch_catalog ();
     fill_updates ();
