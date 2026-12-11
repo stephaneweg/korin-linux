@@ -100,6 +100,31 @@ korin_applet_run_root (const char *const *argv, GError **error)
     return run_argv ((const char *const *) a->pdata, error);
 }
 
+char *
+korin_applet_run_root_input (const char *const *argv, const char *input, GError **error)
+{
+    g_autoptr (GPtrArray) a = g_ptr_array_new ();
+    g_autofree char *out = NULL, *err = NULL;
+
+    if (geteuid () != 0)
+        g_ptr_array_add (a, "pkexec");
+    g_ptr_array_add (a, HELPER);
+    for (int i = 0; argv[i]; i++)
+        g_ptr_array_add (a, (char *) argv[i]);
+    g_ptr_array_add (a, NULL);
+    g_autoptr (GSubprocess) p = g_subprocess_newv ((const char *const *) a->pdata,
+                                                  G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE |
+                                                      G_SUBPROCESS_FLAGS_STDERR_PIPE, error);
+    if (!p || !g_subprocess_communicate_utf8 (p, input ? input : "", NULL, &out, &err, error))
+        return NULL;
+    if (!g_subprocess_get_successful (p)) {
+        g_strstrip (err);
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED, "%s", err && *err ? err : "la commande a échoué");
+        return NULL;
+    }
+    return g_steal_pointer (&out);
+}
+
 /* ---- les pièces des volets ---- */
 
 GtkWidget *

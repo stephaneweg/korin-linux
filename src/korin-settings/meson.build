@@ -18,6 +18,9 @@ applets = {
   'display' : [json_glib, m],
   'panel' : [gio_unix],
   'remote' : [],
+  'mouse' : [m],
+  'printers' : [],
+  'users' : [],
 }
 foreach a, deps : applets
   shared_module(a, 'applets' / a + '.c',

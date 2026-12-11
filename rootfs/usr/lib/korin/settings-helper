@@ -10,6 +10,12 @@
 #                                                     au démarrage (cmdline.txt)
 #   settings-helper i2smic on|off                     le micro I2S (INMP441) au démarrage (config.txt)
 #   settings-helper ssh on|off                        le serveur SSH, tout de suite et au démarrage
+#   settings-helper useradd LOGIN NOM 0|1             un compte (1 : administrateur) ; son mot de passe
+#                                                     sur l'entrée standard (vide : sans mot de passe)
+#   settings-helper userdel LOGIN                     retire le compte (son dossier reste)
+#   settings-helper passwd LOGIN                      le mot de passe, sur l'entrée standard (vide : aucun)
+#   settings-helper admin LOGIN on|off                administrateur (groupe sudo) ou non
+#   settings-helper autologin LOGIN|off               la connexion automatique (greetd)
 #
 # Plusieurs commandes à la suite : « settings-helper keyboard be '' -- timezone Europe/Brussels ».
 set -u
@@ -78,6 +84,70 @@ ssh_set() {
     esac
 }
 
+GROUPS_ALL="video render audio input netdev bluetooth plugdev gpio i2c spi dialout lpadmin"
+GREETD=/etc/greetd/config.toml
+
+user_ok() { check '^[a-z_][a-z0-9_-]{0,31}$' "$1"; }
+is_human() { local u; u=$(getent passwd "$1" | cut -d: -f3); [ -n "$u" ] && [ "$u" -ge 1000 ] && [ "$u" -lt 60000 ]; }
+
+set_password() {   # LOGIN, mot de passe sur l'entrée standard
+    local pw
+    IFS= read -r pw || true
+    if [ -z "$pw" ]; then
+        passwd -d "$1" >/dev/null
+    else
+        printf '%s:%s\n' "$1" "$pw" | chpasswd || fail "le mot de passe n'est pas accepté"
+    fi
+}
+
+useradd_k() {
+    user_ok "$1"; check '^[^:]*$' "$2"
+    getent passwd "$1" >/dev/null && fail "l'identifiant $1 existe déjà"
+    useradd --create-home --shell /bin/bash --comment "$2" "$1" || fail "useradd a échoué"
+    for g in $GROUPS_ALL; do getent group "$g" >/dev/null && usermod -aG "$g" "$1"; done
+    [ "${3:-0}" = 1 ] && usermod -aG sudo "$1"
+    set_password "$1"
+}
+
+userdel_k() {
+    user_ok "$1"; is_human "$1" || fail "pas un compte : $1"
+    [ "$1" = "${PKEXEC_UID:+$(id -nu "$PKEXEC_UID")}" ] && fail "on ne retire pas son propre compte"
+    userdel "$1" || fail "userdel a échoué (le compte a-t-il une session ouverte ?)"
+    autologin_k off-if "$1"
+}
+
+passwd_k() { user_ok "$1"; is_human "$1" || fail "pas un compte : $1"; set_password "$1"; }
+
+admin_k() {
+    user_ok "$1"; is_human "$1" || fail "pas un compte : $1"
+    case "$2" in
+        on) usermod -aG sudo "$1" ;;
+        off)
+            n=$(getent group sudo | cut -d: -f4 | tr ',' '\n' | grep -cvxE "$1|")
+            [ "$n" -gt 0 ] || fail "il faut au moins un administrateur"
+            gpasswd -d "$1" sudo >/dev/null ;;
+        *) fail "on ou off" ;;
+    esac
+}
+
+# Réécrit la section [initial_session] de greetd (la connexion automatique).
+autologin_k() {
+    [ -f "$GREETD" ] || fail "pas de $GREETD"
+    if [ "$1" = off-if ]; then   # (un compte retiré : sa connexion automatique aussi)
+        grep -q "^user = \"$2\"" <(sed -n '/^\[initial_session\]/,/^\[/p' "$GREETD") || return 0
+        set -- off
+    fi
+    sed -i '/^\[initial_session\]/,/^\[/{/^\[initial_session\]/d;/^command = \"korin-session\"/d;/^user = /d}' "$GREETD"
+    if [ "$1" != off ]; then
+        user_ok "$1"; is_human "$1" || fail "pas un compte : $1"
+        printf '
+[initial_session]
+command = "korin-session"
+user = "%s"
+' "$1" >> "$GREETD"
+    fi
+}
+
 while [ $# -gt 0 ]; do
     cmd=$1; shift
     args=()
@@ -90,6 +160,11 @@ while [ $# -gt 0 ]; do
         country) country "${args[@]}" ;;
         i2smic) i2smic "${args[@]}" ;;
         ssh) ssh_set "${args[@]}" ;;
+        useradd) useradd_k "${args[@]}" ;;
+        userdel) userdel_k "${args[@]}" ;;
+        passwd) passwd_k "${args[@]}" ;;
+        admin) admin_k "${args[@]}" ;;
+        autologin) autologin_k "${args[@]}" ;;
         *) fail "commande inconnue : $cmd" ;;
     esac
 done

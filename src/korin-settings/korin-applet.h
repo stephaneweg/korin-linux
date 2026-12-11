@@ -48,6 +48,8 @@ GtkWindow *korin_applet_window (KorinAppletHost *host);
  * org.korin.settings.manage) : argv sans le nom du programme. Rend sa sortie (à libérer),
  * NULL en cas d'échec (error dit pourquoi, la sortie d'erreur du helper comprise). */
 char *korin_applet_run_root (const char *const *argv, GError **error);
+/* La même, avec input sur son entrée standard (un mot de passe : jamais dans argv). */
+char *korin_applet_run_root_input (const char *const *argv, const char *input, GError **error);
 /* Une commande ordinaire : sa sortie (à libérer), NULL en cas d'échec. */
 char *korin_applet_run (const char *const *argv, GError **error);
 

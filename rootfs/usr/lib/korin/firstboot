@@ -1,6 +1,6 @@
 #!/bin/bash
 # Premier démarrage de Korin Linux : agrandit la partition système à toute la
-# carte, crée les clés SSH et l'identifiant de la machine. Une seule fois.
+# carte, crée les clés SSH, l'identifiant de la machine et l'imprimante PDF. Une seule fois.
 # (l'étape s'affiche sous la barre de l'écran de démarrage, s'il est encore là)
 set -u
 say() { plymouth update --status="$1" 2>/dev/null || true; }
@@ -15,5 +15,14 @@ growpart "$disk" "$part" && resize2fs "$root_dev"
 say "Premier démarrage : clés SSH…"
 ssh-keygen -A
 systemd-machine-id-setup
+
+# L'imprimante PDF de Réglages › Imprimantes (cups-pdf : les fichiers vont dans ~/PDF), comme
+# celle que Korin OS a toujours. (CUPS ne tourne pas pendant la construction de l'image.)
+say "Premier démarrage : l'imprimante PDF…"
+if ! lpstat -e 2>/dev/null | grep -qx PDF; then
+    lpadmin -p PDF -E -v cups-pdf:/ -m lsb/usr/cups-pdf/CUPS-PDF_opt.ppd 2>/dev/null ||
+        lpadmin -p PDF -E -v cups-pdf:/ -P /usr/share/ppd/cups-pdf/CUPS-PDF_opt.ppd 2>/dev/null || true
+    lpadmin -d PDF 2>/dev/null || true
+fi
 
 systemctl disable korin-firstboot.service

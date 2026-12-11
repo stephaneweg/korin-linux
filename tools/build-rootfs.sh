@@ -31,6 +31,8 @@ PKGS=(
     pkexec mate-polkit
     # GPIO et bus
     gpiod i2c-tools
+    # Impression (Réglages › Imprimantes) : CUPS et l'imprimante PDF
+    cups cups-client printer-driver-cups-pdf
 )
 INCLUDE="$(IFS=,; echo "${PKGS[*]}")"
 

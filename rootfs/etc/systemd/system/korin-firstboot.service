@@ -1,6 +1,8 @@
 [Unit]
 Description=Korin Linux : premier démarrage (partition, clés SSH)
-After=local-fs.target
+After=local-fs.target cups.socket
+# (cups.socket : l'imprimante PDF se crée par lpadmin, qui réveille CUPS)
+Wants=cups.socket
 # (pas Before=greetd : l'agrandissement se fait en ligne pendant que l'assistant s'affiche)
 Before=ssh.service
 
