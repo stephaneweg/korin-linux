@@ -600,3 +600,164 @@ gridview > child:selected {
     font-weight: 600;
     box-shadow: 0 1px 2px alpha(black, 0.12);
 }
+
+/* ---- La zone d'état et les réglages rapides (korin-bar, quick.c) ---- */
+
+.korin-bar-box button.korin-tray {
+    padding: 0 8px;
+}
+
+.korin-tray image {
+    -gtk-icon-size: 16px;
+}
+
+/* les réglages rapides : la teinte du dash, quel que soit le thème (comme Korin OS) */
+popover.korin-quick > contents {
+    background-color: #3B3D3F;
+    color: #F2F3F4;
+    border-radius: 12px;
+    border: 1px solid alpha(white, 0.08);
+    box-shadow: 0 6px 18px alpha(black, 0.35);
+    padding: 14px 16px 18px 16px;
+    font-family: "Inter";
+}
+
+popover.korin-quick label {
+    color: #F2F3F4;
+}
+
+popover.korin-quick button.korin-round,
+popover.korin-quick menubutton.korin-round > button {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 19px;
+    background-color: #55575A;
+    color: #F2F3F4;
+    border: none;
+    box-shadow: none;
+}
+
+popover.korin-quick button.korin-round:hover,
+popover.korin-quick menubutton.korin-round > button:hover {
+    background-color: #646669;
+}
+
+popover.korin-quick button.korin-q-icon {
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: #F2F3F4;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+}
+
+popover.korin-quick button.korin-q-icon:hover {
+    background-color: alpha(white, 0.10);
+}
+
+popover.korin-quick .korin-q-pct {
+    color: #C5C7CA;
+    font-size: 12px;
+}
+
+popover.korin-quick scale trough {
+    background-color: #55575A;
+}
+
+popover.korin-quick scale slider {
+    background-color: #F2F3F4;
+}
+
+popover.korin-quick button.korin-tile {
+    background-color: #505255;
+    border: none;
+    box-shadow: none;
+    border-radius: 28px;
+    min-height: 56px;
+    padding: 0 16px;
+    color: #F2F3F4;
+}
+
+popover.korin-quick button.korin-tile:hover {
+    background-color: #5C5E61;
+}
+
+popover.korin-quick button.korin-tile.active {
+    background-color: mix(#505255, @korin_accent, 0.35);
+}
+
+popover.korin-quick .korin-tile-title {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+popover.korin-quick .korin-tile-sub {
+    color: #C5C7CA;
+    font-size: 12px;
+}
+
+popover.korin-quick .korin-q-card {
+    background-color: #45474A;
+    border-radius: 12px;
+    padding: 10px 12px 6px 12px;
+}
+
+popover.korin-quick list.korin-q-list {
+    background: none;
+}
+
+popover.korin-quick list.korin-q-list > row {
+    border-radius: 6px;
+    padding: 4px 6px;
+    color: #F2F3F4;
+}
+
+popover.korin-quick list.korin-q-list > row:hover {
+    background-color: #55575A;
+}
+
+popover.korin-quick .korin-current {
+    font-weight: 600;
+}
+
+popover.korin-quick .dim-label {
+    color: #989BA0;
+}
+
+popover.korin-quick button.korin-q-link {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 4px 0;
+    color: mix(@korin_accent, white, 0.35);
+}
+
+popover.korin-quick entry {
+    background-color: #4A4C4F;
+    color: #F2F3F4;
+}
+
+/* le volet du son : les couleurs du thème, comme un menu */
+popover.korin-panel-menu > contents {
+    background-color: @korin_surface;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: "Inter";
+}
+
+.korin-panel-title {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.korin-panel-section {
+    color: @korin_text2;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+popover.korin-panel-menu .korin-current label {
+    font-weight: 600;
+}

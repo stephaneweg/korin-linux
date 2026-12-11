@@ -1,6 +1,6 @@
 /* korin-bar : la barre de menus de Korin Linux.
  * À gauche le bouton « ◆ Korin » et le nom de l'application active ; à droite la
- * date et l'heure. Étape 1 : le bouton ouvre un menu (terminal, fin de session) ; il
+ * zone d'état (son, réseau, heure ; un clic : les réglages rapides, quick.c). Étape 1 : le bouton ouvre un menu (terminal, fin de session) ; il
  * basculera la vue d'ensemble à l'étape 2, et les menus des applications viendront
  * à l'étape 3 (docs/CONCEPTION.md). */
 #include <gio/gdesktopappinfo.h>
@@ -9,6 +9,7 @@
 #include <gtk4-layer-shell.h>
 
 #include "korin-theme.h"
+#include "quick.h"
 #include "toplevels.h"
 
 /* Le nom court du bouton de la barre (la distribution s'appelle Korin Linux). */
@@ -16,7 +17,6 @@
 
 typedef struct {
     GtkWidget *app_name;
-    GtkWidget *date;
     GtkWidget *time;
 } Bar;
 
@@ -59,10 +59,10 @@ tick (gpointer data)
 {
     Bar *bar = data;
     g_autoptr (GDateTime) now = g_date_time_new_now_local ();
-    g_autofree char *date = g_date_time_format (now, "%a %e %b");
+    g_autofree char *date = g_date_time_format (now, "%A %e %B %Y");
     g_autofree char *time = g_date_time_format (now, "%H:%M");
 
-    gtk_label_set_text (GTK_LABEL (bar->date), g_strstrip (date));
+    gtk_widget_set_tooltip_text (bar->time, g_strstrip (date));   /* (la date : au survol) */
     gtk_label_set_text (GTK_LABEL (bar->time), time);
     /* Prochain passage au début de la minute suivante. */
     g_timeout_add_seconds (60 - g_date_time_get_second (now), tick, bar);
@@ -273,13 +273,10 @@ activate (GtkApplication *app, gpointer data)
     watch_overview ();
 
     GtkWidget *right = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_widget_set_margin_end (right, 6);
-    bar->date = gtk_label_new ("");
+    gtk_widget_set_margin_end (right, 2);
     bar->time = gtk_label_new ("");
-    gtk_widget_add_css_class (bar->date, "korin-date");
     gtk_widget_add_css_class (bar->time, "korin-time");
-    gtk_box_append (GTK_BOX (right), bar->date);
-    gtk_box_append (GTK_BOX (right), bar->time);
+    gtk_box_append (GTK_BOX (right), korin_quick_tray (bar->time));
     gtk_center_box_set_end_widget (GTK_CENTER_BOX (box), right);
 
     gtk_window_set_child (GTK_WINDOW (win), box);

@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "korin-applet.h"
+#include "korin-wifi.h"
 
 static struct {
     KorinAppletHost *host;
@@ -38,46 +39,6 @@ queue_refresh (void)
         W.refresh_id = g_timeout_add (200, refresh_cb, NULL);
 }
 
-static char *
-ap_ssid (NMAccessPoint *ap)
-{
-    GBytes *b = nm_access_point_get_ssid (ap);
-    return b ? nm_utils_ssid_to_utf8 (g_bytes_get_data (b, NULL), g_bytes_get_size (b)) : NULL;
-}
-
-static gboolean
-ap_secured (NMAccessPoint *ap)
-{
-    return nm_access_point_get_wpa_flags (ap) != NM_802_11_AP_SEC_NONE ||
-           nm_access_point_get_rsn_flags (ap) != NM_802_11_AP_SEC_NONE ||
-           (nm_access_point_get_flags (ap) & NM_802_11_AP_FLAGS_PRIVACY);
-}
-
-static const char *
-signal_icon (guint8 s)
-{
-    return s >= 75 ? "network-wireless-signal-excellent-symbolic"
-         : s >= 50 ? "network-wireless-signal-good-symbolic"
-         : s >= 25 ? "network-wireless-signal-ok-symbolic"
-                   : "network-wireless-signal-weak-symbolic";
-}
-
-/* La connexion Wi-Fi enregistrée pour ce nom de réseau, ou NULL. */
-static NMRemoteConnection *
-known_for (const char *ssid)
-{
-    const GPtrArray *cs = nm_client_get_connections (W.client);
-
-    for (guint i = 0; i < cs->len; i++) {
-        NMConnection *c = cs->pdata[i];
-        NMSettingWireless *s = nm_connection_get_setting_wireless (c);
-        GBytes *b = s ? nm_setting_wireless_get_ssid (s) : NULL;
-        if (b && g_bytes_get_size (b) == strlen (ssid) && !memcmp (g_bytes_get_data (b, NULL), ssid, strlen (ssid)))
-            return cs->pdata[i];
-    }
-    return NULL;
-}
-
 static void
 clear (GtkWidget *box)
 {
@@ -102,11 +63,7 @@ done (GObject *src, GAsyncResult *res, gpointer data)
     g_autoptr (GError) err = NULL;
     gpointer r = NULL;
 
-    if (NM_IS_CLIENT (src) && data == GINT_TO_POINTER (1))
-        r = nm_client_add_and_activate_connection_finish (NM_CLIENT (src), res, &err);
-    else if (NM_IS_CLIENT (src))
-        r = nm_client_activate_connection_finish (NM_CLIENT (src), res, &err);
-    else if (NM_IS_DEVICE (src))
+    if (NM_IS_DEVICE (src))
         nm_device_disconnect_finish (NM_DEVICE (src), res, &err);
     else if (NM_IS_REMOTE_CONNECTION (src) && data == GINT_TO_POINTER (2))
         nm_remote_connection_delete_finish (NM_REMOTE_CONNECTION (src), res, &err);
@@ -126,35 +83,21 @@ on_disconnect (GtkButton *b, gpointer data)
 }
 
 static void
+connected (GObject *src, GAsyncResult *res, gpointer data)
+{
+    g_autoptr (GError) err = NULL;
+
+    if (!korin_wifi_connect_finish (src, res, &err) && W.root)
+        korin_applet_set_message (W.host, err->message, TRUE);
+    queue_refresh ();
+}
+
+static void
 connect_to (const char *ssid, NMAccessPoint *ap, GtkWidget *key)
 {
-    NMRemoteConnection *rc = known_for (ssid);
-
     korin_applet_set_message (W.host, "Connexion en cours…", FALSE);
-    if (rc && (!key || !*gtk_editable_get_text (GTK_EDITABLE (key)))) {
-        nm_client_activate_connection_async (W.client, NM_CONNECTION (rc), W.wifi, NULL, NULL, done, NULL);
-        return;
-    }
-    NMConnection *conn = nm_simple_connection_new ();
-    NMSettingConnection *s_con = NM_SETTING_CONNECTION (nm_setting_connection_new ());
-    NMSettingWireless *s_wifi = NM_SETTING_WIRELESS (nm_setting_wireless_new ());
-    g_autoptr (GBytes) bytes = g_bytes_new (ssid, strlen (ssid));
-    g_object_set (s_con, NM_SETTING_CONNECTION_ID, ssid, NM_SETTING_CONNECTION_TYPE, NM_SETTING_WIRELESS_SETTING_NAME,
-                  NM_SETTING_CONNECTION_AUTOCONNECT, TRUE, NULL);
-    g_object_set (s_wifi, NM_SETTING_WIRELESS_SSID, bytes, NULL);
-    nm_connection_add_setting (conn, NM_SETTING (s_con));
-    nm_connection_add_setting (conn, NM_SETTING (s_wifi));
-    if (ap && ap_secured (ap)) {
-        NM80211ApSecurityFlags rsn = nm_access_point_get_rsn_flags (ap);
-        gboolean sae = (rsn & NM_802_11_AP_SEC_KEY_MGMT_SAE) && !(rsn & NM_802_11_AP_SEC_KEY_MGMT_PSK);
-        NMSettingWirelessSecurity *s_sec = NM_SETTING_WIRELESS_SECURITY (nm_setting_wireless_security_new ());
-        g_object_set (s_sec, NM_SETTING_WIRELESS_SECURITY_KEY_MGMT, sae ? "sae" : "wpa-psk",
-                      NM_SETTING_WIRELESS_SECURITY_PSK, key ? gtk_editable_get_text (GTK_EDITABLE (key)) : "", NULL);
-        nm_connection_add_setting (conn, NM_SETTING (s_sec));
-    }
-    nm_client_add_and_activate_connection_async (W.client, conn, W.wifi, ap ? nm_object_get_path (NM_OBJECT (ap)) : NULL,
-                                                 NULL, done, GINT_TO_POINTER (1));
-    g_object_unref (conn);
+    korin_wifi_connect (W.client, W.wifi, ssid, ap, key ? gtk_editable_get_text (GTK_EDITABLE (key)) : NULL, connected,
+                        NULL);
 }
 
 static void
@@ -223,7 +166,7 @@ refresh_state (NMAccessPoint *active)
                                                                              : "Pas connecté."));
         return;
     }
-    g_autofree char *ssid = ap_ssid (active);
+    g_autofree char *ssid = korin_wifi_ssid (active);
     NMIPConfig *ip = nm_device_get_ip4_config (W.wifi);
     const GPtrArray *addrs = ip ? nm_ip_config_get_addresses (ip) : NULL;
     g_autofree char *addr = addrs && addrs->len ? g_strdup_printf ("%s/%u", nm_ip_address_get_address (addrs->pdata[0]),
@@ -257,14 +200,14 @@ strength_cmp (gconstpointer a, gconstpointer b)
 static void
 refresh_visible (NMAccessPoint *active)
 {
-    g_autofree char *active_ssid = active ? ap_ssid (active) : NULL;
+    g_autofree char *active_ssid = active ? korin_wifi_ssid (active) : NULL;
     const GPtrArray *aps = nm_device_wifi_get_access_points (NM_DEVICE_WIFI (W.wifi));
     g_autoptr (GHashTable) best = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
 
     clear_list (W.visible);
     for (guint i = 0; i < aps->len; i++) {   /* un réseau par nom : le point d'accès le plus fort */
         NMAccessPoint *ap = aps->pdata[i];
-        char *ssid = ap_ssid (ap);
+        char *ssid = korin_wifi_ssid (ap);
         NMAccessPoint *old = ssid && *ssid ? g_hash_table_lookup (best, ssid) : NULL;
         if (ssid && *ssid && (!old || nm_access_point_get_strength (ap) > nm_access_point_get_strength (old)))
             g_hash_table_replace (best, ssid, ap);
@@ -281,17 +224,17 @@ refresh_visible (NMAccessPoint *active)
 
     for (guint i = 0; i < list->len; i++) {
         NMAccessPoint *ap = list->pdata[i];
-        g_autofree char *ssid = ap_ssid (ap);
+        g_autofree char *ssid = korin_wifi_ssid (ap);
         GtkWidget *row = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
         GtkWidget *line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
-        GtkWidget *sig = gtk_image_new_from_icon_name (signal_icon (nm_access_point_get_strength (ap)));
+        GtkWidget *sig = gtk_image_new_from_icon_name (korin_wifi_signal_icon (nm_access_point_get_strength (ap)));
         GtkWidget *name = gtk_label_new (ssid);
         gtk_label_set_xalign (GTK_LABEL (name), 0);
         gtk_label_set_ellipsize (GTK_LABEL (name), PANGO_ELLIPSIZE_END);
         gtk_widget_set_hexpand (name, TRUE);
         gtk_box_append (GTK_BOX (line), sig);
         gtk_box_append (GTK_BOX (line), name);
-        if (ap_secured (ap))
+        if (korin_wifi_secured (ap))
             gtk_box_append (GTK_BOX (line), gtk_image_new_from_icon_name ("changes-prevent-symbolic"));
         gboolean current = active_ssid && !strcmp (active_ssid, ssid);
         if (current)
@@ -303,7 +246,7 @@ refresh_visible (NMAccessPoint *active)
         if (!current && !g_strcmp0 (W.open_ssid, ssid)) {   /* la ligne dépliée */
             GtkWidget *join = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
             gtk_widget_set_margin_start (join, 26);
-            if (ap_secured (ap) && !known_for (ssid)) {
+            if (korin_wifi_secured (ap) && !korin_wifi_known (W.client, ssid)) {
                 GtkWidget *key = gtk_password_entry_new ();
                 gtk_password_entry_set_show_peek_icon (GTK_PASSWORD_ENTRY (key), TRUE);
                 g_object_set (key, "placeholder-text", "Clé du réseau", NULL);
@@ -312,7 +255,7 @@ refresh_visible (NMAccessPoint *active)
                 g_object_set_data (G_OBJECT (row), "key", key);
                 gtk_box_append (GTK_BOX (join), key);
             } else {
-                GtkWidget *l = korin_applet_hint (known_for (ssid) ? "Réseau connu." : "Réseau ouvert.");
+                GtkWidget *l = korin_applet_hint (korin_wifi_known (W.client, ssid) ? "Réseau connu." : "Réseau ouvert.");
                 gtk_widget_set_hexpand (l, TRUE);
                 gtk_box_append (GTK_BOX (join), l);
             }

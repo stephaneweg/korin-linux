@@ -9,9 +9,9 @@ toplevel_c = custom_target('toplevel-private-code',
   command : [scanner, 'private-code', '@INPUT@', '@OUTPUT@'])
 
 executable('korin-bar',
-  'main.c', 'toplevels.c', toplevel_h, toplevel_c,
+  'main.c', 'quick.c', 'toplevels.c', toplevel_h, toplevel_c,
   include_directories : common_inc,
-  link_with : common,
+  link_with : [common, korin_audio, korin_wifi],
   # gtk4-layer-shell doit être lié avant libwayland-client (il s'intercale dans ses appels).
-  dependencies : [layer_shell, gtk, gtk_wayland, wayland_client, gio_unix],
+  dependencies : [layer_shell, gtk, gtk_wayland, wayland_client, gio_unix, libnm, json_glib, m],
   install : true)
