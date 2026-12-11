@@ -176,8 +176,7 @@ int stream_cb (void *data, int len, int nfx, float **fx, int nout, float **out)
 		if (nout > 1) out[1][i] = f[1] / 32768.0f;
 	}
 	if (i < len && i > 0 && verbose_on ())
-		fprintf (stderr, "audiokit: flux vide (%d trames de silence sur %d)
-", len - i, len);
+		fprintf (stderr, "audiokit: flux vide (%d trames de silence sur %d)\n", len - i, len);
 	for (; i < len; i++) { if (nout > 0) out[0][i] = 0; if (nout > 1) out[1][i] = 0; }
 	long before = s->played;
 	s->played += len;
