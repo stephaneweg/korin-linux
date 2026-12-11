@@ -232,7 +232,61 @@ bin/forge: $(FG_OBJ) $(UI_OBJ) $(B)/common/korin_paths.o $(B)/common/korin_threa
 	$(CXX) $(OPT) -pthread $(filter %.o,$^) $(WRAP) -Wl,--export-dynamic-symbol=fopen,--export-dynamic-symbol=fopen64,--export-dynamic-symbol=open,--export-dynamic-symbol=open64 $(FG_LIBS) $(shell pkg-config --libs gtk4 gdk-pixbuf-2.0 wayland-client) $(SECRETLB) $(ZLB) -lpthread -ldl -lm -o $@
 	strip $@
 
+# ---- Les emulateurs (src/apps/<emu> : main.cpp et le coeur C++ de chacun, compiles tels quels) sur EmuKit :
+# bin/libkorin-emukit.so, le vrai kit (src/kits/emukit/emukit.c, -DKPORT_EMUKIT) sur UIKit et AudioKit des ports
+# (common/emukit_kport.cpp : appels systeme, AppKit, manettes). Les manettes par libkorin-gamepad si elle est la (Korin
+# Linux : les reglages de Reglages > Manette, le clavier en manette 0 par korin-padkeys), sinon le clavier seul.
+#   make emus   -> bin/libkorin-emukit.so, bin/nesemu, bin/gbemu, bin/snesemu, bin/gbaemu
+EK      := $(SRC)/kits/emukit
+EMUS    := nesemu gbemu snesemu gbaemu
+KGP     := $(shell pkg-config --exists korin-gamepad && echo 1)
+ifeq ($(KGP),1)
+KGPCF   := $(shell pkg-config --cflags korin-gamepad) -DKPORT_KORIN_GAMEPAD
+KGPLB   := $(shell pkg-config --libs korin-gamepad)
+# (les emulateurs, lies a libkorin-emukit, trouvent ainsi libkorin-gamepad hors des dossiers habituels)
+KGPRL   := -Wl,-rpath-link,$(shell pkg-config --variable=libdir korin-gamepad)
+endif
+EK_PIC  := $(patsubst %,$(B)/pic/common/%.o,uikit_gtk audiokit_fluid korin_paths korin_thread korin_sys emukit_kport $(WL_PROTO)) \
+	$(B)/pic/emukit.o
+# (les coeurs : comme tools/emu/build.sh, -O3 sans erreurs de calcul a guetter)
+EMU_F   := $(COMMON) $(APPF) -O3 -fno-math-errno -fno-trapping-math -I$(EK)/include
+
+emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS))
+
+$(GEN)/emukit_abi.h: $(EK)/emukit.abi $(ROOT)/tools/kits/abi2c.py
+	@mkdir -p $(GEN)
+	python3 -I $(ROOT)/tools/kits/abi2c.py $< $(GEN) --arch x86_64 --const $(SRC)/inc/pad.inc $(EK)/emukit.inc
+$(B)/pic/common/%.o: common/%.cpp $(HDRS) common/emukit_kport.h $(B)/common/.kgp-$(or $(KGP),0)
+	@mkdir -p $(dir $@)
+	$(CXX) $(COMMON) $(SHIMF) $(KGPCF) -fPIC -c $< -o $@
+$(B)/pic/common/%.o: $(GEN)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(OPT) -fPIC $(shell pkg-config --cflags wayland-client) -c $< -o $@
+$(B)/pic/emukit.o: $(EK)/emukit.c common/emukit_kport.h
+	@mkdir -p $(dir $@)
+	$(CC) $(OPT) -g0 -fPIC -std=gnu11 -fvisibility=hidden -DKPORT_EMUKIT -Icommon -Wall -Wno-unused-function -c $< -o $@
+# (libkorin-gamepad, ou pas : les objets se refont quand ce choix change)
+$(B)/common/.kgp-%:
+	@mkdir -p $(dir $@)
+	@rm -f $(B)/common/.kgp-*
+	@touch $@
+bin/libkorin-emukit.so: $(EK_PIC)
+	@mkdir -p bin
+	$(CXX) -shared $(OPT) -pthread $^ -Wl,-soname,libkorin-emukit.so $(WRAP) $(LIBS) $(KGPLB) -o $@
+	strip --strip-unneeded $@
+
+define EMU_RULES
+$(B)/$(1)/%.o: $(SRC)/apps/$(1)/%.cpp $(GEN)/emukit_abi.h $(wildcard $(SRC)/apps/$(1)/*/*.h $(SRC)/apps/$(1)/*/*.inc)
+	@mkdir -p $$(dir $$@)
+	$(CXX) $(EMU_F) -I$(SRC)/apps/$(1) -c $$< -o $$@
+bin/$(1): $(patsubst $(SRC)/apps/$(1)/%.cpp,$(B)/$(1)/%.o,$(wildcard $(SRC)/apps/$(1)/*.cpp $(SRC)/apps/$(1)/*/*.cpp)) bin/libkorin-emukit.so
+	@mkdir -p bin
+	$(CXX) $(OPT) -pthread $$(filter %.o,$$^) -Lbin -lkorin-emukit '-Wl,-rpath,$$$$ORIGIN' $(KGPRL) -o $$@
+	strip $$@
+endef
+$(foreach e,$(EMUS),$(eval $(call EMU_RULES,$(e))))
+
 clean:
 	rm -rf $(B)
 
-.PHONY: all clean
+.PHONY: all clean emus

@@ -11,6 +11,8 @@
 #include <glib.h>
 #include <linux/input.h>
 
+G_BEGIN_DECLS
+
 #define KORIN_PAD_MAX 4
 #define KORIN_PAD_NB 17   /* PAD_UP (bit 0) … PAD_HOME (bit 16) */
 
@@ -50,3 +52,8 @@ gboolean korin_pad_db_save (KorinPad *p, GHashTable *map, GError **error);   /* 
 typedef void (*KorinPadsFunc) (int pad, guint32 buttons, gpointer data);
 void korin_pads_start (KorinPadsFunc cb, gpointer data);
 void korin_pads_stop (void);
+/* (ajout de la version 1.1) les sticks de la manette pad : lx, ly, rx, ry, de -1000 à 1000 ; le rappel de
+ * korin_pads_start vient aussi quand ils bougent */
+void korin_pads_axes (int pad, gint16 out[4]);
+
+G_END_DECLS

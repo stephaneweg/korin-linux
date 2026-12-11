@@ -311,6 +311,7 @@ static struct {
     KorinPad pads[KORIN_PAD_MAX];
     guint watch[KORIN_PAD_MAX];
     guint32 last[KORIN_PAD_MAX];
+    gint16 axes[KORIN_PAD_MAX][4];
     KorinPadsFunc cb;
     gpointer data;
     GFileMonitor *dir_mon, *db_mon;
@@ -333,14 +334,18 @@ on_input (GIOChannel *ch, GIOCondition cond, gpointer data)
         if (A.last[i] && A.cb)
             A.cb (i, 0, A.data);
         A.last[i] = 0;
+        memset (A.axes[i], 0, sizeof A.axes[i]);
         return G_SOURCE_REMOVE;
     }
     while ((n = read (p->fd, ev, sizeof ev)) > 0)
         for (size_t k = 0; k < n / sizeof ev[0]; k++)
             korin_pad_feed (p, &ev[k]);
     guint32 b = korin_pad_buttons (p);
-    if (b != A.last[i]) {
+    gint16 ax[4];
+    korin_pads_axes (i, ax);
+    if (b != A.last[i] || memcmp (ax, A.axes[i], sizeof ax)) {
         A.last[i] = b;
+        memcpy (A.axes[i], ax, sizeof ax);
         if (A.cb)
             A.cb (i, b, A.data);
     }
@@ -411,6 +416,21 @@ on_db (GFileMonitor *m, GFile *f, GFile *o, GFileMonitorEvent ev, gpointer d)
     for (int i = 0; i < KORIN_PAD_MAX; i++)
         if (A.pads[i].path)
             korin_pad_load_map (&A.pads[i]);
+}
+
+/* les sticks d'une manette : lx, ly, rx, ry, de -1000 à 1000 (emu_pad_axes de Korin OS), par sa correspondance */
+void
+korin_pads_axes (int pad, gint16 out[4])
+{
+    static const char *const n[4] = { "leftx", "lefty", "rightx", "righty" };
+    KorinPad *p = pad >= 0 && pad < KORIN_PAD_MAX ? &A.pads[pad] : NULL;
+
+    for (int k = 0; k < 4; k++) {
+        double v = p && p->path && p->map ? source_axis (p, g_hash_table_lookup (p->map, n[k])) : 0;
+        out[k] = (gint16) (CLAMP (v, -1.0, 1.0) * 1000);
+        if (out[k] > -80 && out[k] < 80)   /* (le jeu au repos) */
+            out[k] = 0;
+    }
 }
 
 void

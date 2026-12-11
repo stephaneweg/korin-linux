@@ -29,6 +29,9 @@ paths=(
     src/lib/keyvault/keyvault.h
     # Arabesque, Koton (et llm, l'aide de « Composer avec l'IA »), leurs données
     src/apps/arabesque src/apps/koton src/bin/llm src/apps/fmtracker/ins skel/sd0/res/lang
+    # les émulateurs (NES, Game Boy, SNES, GBA) : leur cœur C++ et main.cpp, sur EmuKit (src/kits/emukit/emukit.c,
+    # compilé dans libkorin-emukit.so par linux-ports : make emus)
+    src/kits/emukit src/inc/pad.inc src/apps/nesemu src/apps/gbemu src/apps/snesemu src/apps/gbaemu
     # Claude Code : le frontal egui (egui-korin : dépendance par chemin, même hors de Korin)
     src/apps/claudecode src/lib/egui-korin tools/claudecode/icon.py
     # les icônes de Korin (format ARIC)

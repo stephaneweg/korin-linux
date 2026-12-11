@@ -44,6 +44,8 @@
 #endif
 
 extern "C" { __thread long uikit__ret[4]; int kport_soundfont_menu; void (*kport_gl_restore) (void); }
+// (EmuKit, emukit_kport.cpp : une fenetre prend ou perd le clavier ; une touche, pour le clavier en manette 0)
+extern "C" { void (*kport_focus_hook) (long win, int on); void (*kport_key_hook) (int hid, int press); }
 
 namespace {
 
@@ -817,6 +819,7 @@ gboolean on_key (GtkEventControllerKey *c, guint kv, guint hw, GdkModifierType s
 	(void) c;
 	Ev e;
 	e.type = WEV_KEY; e.kind = press ? 1 : 0; e.code = hid; e.lcode = lhid; e.mods = mods; e.win = (int) w->id;
+	if (kport_key_hook) kport_key_hook (hid, press);
 	gunichar u = gdk_keyval_to_unicode (kv);
 	e.ch = (int) u;
 	if (kv == GDK_KEY_Return || kv == GDK_KEY_KP_Enter) e.ch = 13;
@@ -981,6 +984,7 @@ void on_active (GObject *o, GParamSpec *, gpointer data)
 	if (!on && g_lock.w == w) lock_release ();
 	Ev e; e.type = WEV_FOCUS; e.win = (int) w->id; e.kind = on ? 1 : 0;
 	push (e);
+	if (kport_focus_hook) kport_focus_hook (w->id, on);
 }
 
 // ---- la souris : la fenetre (fond) et les vues ---------------------------------------------------------------------------
@@ -1973,6 +1977,28 @@ long ui_maximize (void)
 	if (gtk_window_is_maximized (GTK_WINDOW (w->gw))) gtk_window_unmaximize (GTK_WINDOW (w->gw));
 	else gtk_window_maximize (GTK_WINDOW (w->gw));
 	return 0;
+}
+// la fenetre en cours se ferme (ui_close d'UIKit)
+long ui_close (void) { return ui_window_close (0); }
+// le contenu de la fenetre en cours prend cette taille (ui_resize, version 109 d'UIKit : le zoom d'EmuKit)
+long ui_resize (long w, long h)
+{
+	Win *n = cur ();
+	if (!n || w <= 0 || h <= 0) return 0;
+	if (gtk_window_is_maximized (GTK_WINDOW (n->gw))) gtk_window_unmaximize (GTK_WINDOW (n->gw));
+	n->reqw = (int) w; n->reqh = (int) h;
+	// (la taille naturelle du contenu : la fenetre l'oublie des qu'on l'a tiree a la main, on la lui rend)
+	gtk_window_set_default_size (GTK_WINDOW (n->gw), -1, -1);
+	gtk_widget_queue_resize (n->surf);
+	return 0;
+}
+// une manette (EmuKit, emukit_kport.cpp) : WEV_PAD comme sous Korin OS, +4 la manette, +8 ses boutons PAD_*, +16 ses
+// axes (4 x 16 bits)
+void kport_post_pad (long win, int pad, unsigned buttons, long axes)
+{
+	Ev e; e.type = 11 /* WEV_PAD */; e.win = (int) win; e.kind = pad; e.x = (int) buttons;
+	e.code = (int) (uint32_t) axes; e.ch = (int) (uint32_t) ((unsigned long) axes >> 32);
+	push (e);
 }
 long ui_raise (long id) { Win *w = win (id); if (w) gtk_window_present (GTK_WINDOW (w->gw)); return 0; }
 long ui_cursor (long shape)

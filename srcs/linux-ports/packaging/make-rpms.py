@@ -3,8 +3,8 @@
 # cargo-generate-rpm écrit le fichier rpm lui-même, comme le fait Tauri.
 #
 #   python3 -I linux-ports/packaging/make-rpms.py      (après « make » dans linux-ports)
-#   -> linux-ports/rpm/korin-<app>-<v>-<RELEASE>.x86_64.rpm (koton, arabesque, budget, terracube, forge ; ou ceux nommés en
-#      arguments)
+#   -> linux-ports/rpm/korin-<app>-<v>-<RELEASE>.x86_64.rpm (koton, arabesque, budget, terracube, forge, et les émulateurs
+#      nesemu, gbemu, snesemu, gbaemu s'ils sont construits : « make emus » ; ou ceux nommés en arguments)
 #
 # Prérequis : cargo install cargo-generate-rpm --locked
 #
@@ -93,6 +93,42 @@ APPS = {
         'recommends': {},
         'categories': 'Graphics;Engineering;3DGraphics;', 'exec': 'forge %f',
         'icon': 'armpi',	# (Forge n'a pas encore d'icône dans tools/icons : celle de Korin)
+    },
+    'nesemu': {
+        'summary': "NES : l'émulateur NES (Nintendo Entertainment System) de Korin OS (GTK 4, EmuKit)",
+        'desc': "Joue les ROM .nes (mappers 0 1 2 3 4 7 66), avec son et sauvegarde. Manettes et clavier comme sous Korin OS.",
+        'name': 'NES', 'mime': '',
+        'bins': ['linux-ports/bin/nesemu', 'linux-ports/bin/libkorin-emukit.so'],
+        'trees': ['src/apps/nesemu/lang', 'skel/sd0/res/lang'],
+        'req': {'fluidsynth-libs': '*'},
+        'categories': 'Game;Emulator;', 'exec': 'nesemu %f',
+    },
+    'gbemu': {
+        'summary': "Game Boy : l'émulateur Game Boy et Game Boy Color de Korin OS (GTK 4, EmuKit)",
+        'desc': "Joue les jeux .gb et .gbc, avec son et sauvegarde. Manettes et clavier comme sous Korin OS.",
+        'name': 'Game Boy', 'mime': '',
+        'bins': ['linux-ports/bin/gbemu', 'linux-ports/bin/libkorin-emukit.so'],
+        'trees': ['src/apps/gbemu/lang', 'skel/sd0/res/lang'],
+        'req': {'fluidsynth-libs': '*'},
+        'categories': 'Game;Emulator;', 'exec': 'gbemu %f',
+    },
+    'snesemu': {
+        'summary': "Super Nintendo : l'émulateur Super Nintendo de Korin OS (GTK 4, EmuKit)",
+        'desc': "Joue les ROM .sfc et .smc, avec son et sauvegarde. Manettes et clavier comme sous Korin OS.",
+        'name': 'Super Nintendo', 'mime': '',
+        'bins': ['linux-ports/bin/snesemu', 'linux-ports/bin/libkorin-emukit.so'],
+        'trees': ['src/apps/snesemu/lang', 'skel/sd0/res/lang'],
+        'req': {'fluidsynth-libs': '*'},
+        'categories': 'Game;Emulator;', 'exec': 'snesemu %f',
+    },
+    'gbaemu': {
+        'summary': "Game Boy Advance : l'émulateur Game Boy Advance de Korin OS (GTK 4, EmuKit)",
+        'desc': "Joue les jeux .gba, avec son, sauvegarde et BIOS de remplacement. Manettes et clavier comme sous Korin OS.",
+        'name': 'Game Boy Advance', 'mime': '',
+        'bins': ['linux-ports/bin/gbaemu', 'linux-ports/bin/libkorin-emukit.so'],
+        'trees': ['src/apps/gbaemu/lang', 'skel/sd0/res/lang'],
+        'req': {'fluidsynth-libs': '*'},
+        'categories': 'Game;Emulator;', 'exec': 'gbaemu %f',
     },
 }
 
@@ -209,6 +245,10 @@ def build(app, info):
 def main():
     for app, info in APPS.items():
         if len(sys.argv) > 1 and app not in sys.argv[1:]:
+            continue
+        missing = [b for b in info['bins'] if not os.path.exists(os.path.join(ROOT, b))]
+        if missing and len(sys.argv) == 1:	# (les émulateurs : « make emus » à part)
+            print(f'{app} : pas construit ({missing[0]}), passé')
             continue
         build(app, info)
 

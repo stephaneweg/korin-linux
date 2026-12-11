@@ -1,0 +1,8 @@
+# Manifeste de l'emulateur Game Boy / Color (docs/EMULATEURS.md)
+name     = Game Boy
+category = Émulateurs
+opens    = gb gbc
+description = Émulateur Game Boy et Game Boy Color : joue les jeux .gb et .gbc.
+keywords = émulateur gb gbc game boy color nintendo rom console portable rétro jeu
+help = Ctrl+O ouvre une ROM .gb ou .gbc (ou la lancer depuis Game Library) ; flèches = croix, Entrée = Start, Retour arrière = Select, lettres A B X Y L R = boutons de la manette (réglables dans /etc/gamepad.ini).
+help = P met en pause, F9 bascule le plein écran (Échap pour sortir), F12 affiche la vitesse.

@@ -28,7 +28,7 @@ korin_wifi = static_library('korin-wifi', 'src/common/korin-wifi.c', dependencie
 korin_gamepad = static_library('korin-gamepad-static', 'src/common/korin-gamepad.c', dependencies : [gio_unix],
   include_directories : common_inc)
 korin_gamepad_so = shared_library('korin-gamepad', 'src/common/korin-gamepad.c', dependencies : [gio_unix],
-  include_directories : common_inc, version : '1.0.0', install : true)
+  include_directories : common_inc, version : '1.1.0', install : true)
 install_headers('src/common/korin-gamepad.h', 'src/common/korin-padkeys.h', subdir : 'korin')
 import('pkgconfig').generate(korin_gamepad_so, name : 'korin-gamepad', subdirs : 'korin', requires : ['gio-2.0'],
   description : 'Les manettes de Korin Linux, comme les voient les apps de Korin OS (PAD_*)')
