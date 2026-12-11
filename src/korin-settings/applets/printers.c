@@ -10,7 +10,7 @@
 
 static struct {
     KorinAppletHost *host;
-    GtkWidget *list, *queue, *address;
+    GtkWidget *list, *queue, *address, *scan, *found;
     GPtrArray *names;          /* les imprimantes de la liste */
 } P;
 
@@ -119,31 +119,129 @@ on_remove (GtkButton *b, gpointer data)
     refresh ();
 }
 
+/* Ajoute l'imprimante d'adresse uri sous un nom tiré de label (lettres, chiffres, _ et -). */
+static gboolean
+add_printer (const char *uri, const char *label)
+{
+    g_autoptr (GError) err = NULL;
+    g_autofree char *ascii = g_str_to_ascii (label, NULL);
+    GString *name = g_string_new (NULL);
+
+    for (char *p = ascii; *p && name->len < 100; p++)
+        g_string_append_c (name, g_ascii_isalnum (*p) || *p == '-' ? *p : '_');
+    korin_applet_set_message (P.host, "Interrogation de l'imprimante…", FALSE);
+    const char *argv[] = { "lpadmin", "-p", name->str, "-E", "-v", uri, "-m", "everywhere", NULL };
+    g_free (cups (argv, &err));
+    g_string_free (name, TRUE);
+    if (err) {
+        g_autofree char *m = g_strdup_printf ("L'imprimante ne répond pas en IPP Everywhere : %s", err->message);
+        korin_applet_set_message (P.host, m, TRUE);
+        return FALSE;
+    }
+    korin_applet_set_message (P.host, "Imprimante ajoutée.", FALSE);
+    refresh ();
+    return TRUE;
+}
+
 static void
 on_add (GtkWidget *w, gpointer data)
 {
     g_autofree char *addr = g_strstrip (g_strdup (gtk_editable_get_text (GTK_EDITABLE (P.address))));
-    g_autoptr (GError) err = NULL;
 
     if (!*addr)
         return;
     /* une adresse seule : son IPP Everywhere habituel ; sinon l'URI donnée (ipp://…, ipps://…) */
     g_autofree char *uri = strstr (addr, "://") ? g_strdup (addr) : g_strdup_printf ("ipp://%s/ipp/print", addr);
-    g_autofree char *name = g_strdup_printf ("Imprimante_%s", addr);
-    for (char *p = name; *p; p++)
-        if (!g_ascii_isalnum (*p) && *p != '_' && *p != '-')
-            *p = '_';
-    korin_applet_set_message (P.host, "Interrogation de l'imprimante…", FALSE);
-    const char *argv[] = { "lpadmin", "-p", name, "-E", "-v", uri, "-m", "everywhere", NULL };
-    g_free (cups (argv, &err));
-    if (err) {
-        g_autofree char *m = g_strdup_printf ("L'imprimante ne répond pas en IPP Everywhere : %s", err->message);
-        korin_applet_set_message (P.host, m, TRUE);
+    g_autofree char *label = g_strdup_printf ("Imprimante %s", addr);
+    if (add_printer (uri, label))
+        gtk_editable_set_text (GTK_EDITABLE (P.address), "");
+}
+
+/* ---- la recherche sur le réseau : les imprimantes IPP annoncées en DNS-SD (Bonjour), que CUPS
+ * trouve par Avahi (lpinfo, schéma dnssd) ; quelques secondes, sans bloquer la fenêtre ---- */
+
+static void
+on_found_add (GtkButton *b, gpointer data)
+{
+    const char *uri = data;
+    const char *label = g_object_get_data (G_OBJECT (b), "label");
+    if (add_printer (uri, label))
+        gtk_widget_set_sensitive (GTK_WIDGET (b), FALSE);
+}
+
+static void
+free_uri (gpointer data, GClosure *c)
+{
+    g_free (data);
+}
+
+static void
+on_scanned (GObject *src, GAsyncResult *res, gpointer data)
+{
+    g_autofree char *out = NULL;
+    g_autoptr (GError) err = NULL;
+    GtkWidget *c;
+
+    if (!g_subprocess_communicate_utf8_finish (G_SUBPROCESS (src), res, &out, NULL, &err) || !P.found)
+        return;   /* (le volet est fermé) */
+    gtk_widget_set_sensitive (P.scan, TRUE);
+    gtk_button_set_label (GTK_BUTTON (P.scan), "Rechercher");
+    while ((c = gtk_widget_get_first_child (P.found)))
+        gtk_list_box_remove (GTK_LIST_BOX (P.found), c);
+
+    /* « network dnssd://Nom%20de%20l'imprimante._ipp._tcp.local/?uuid=… » */
+    g_auto (GStrv) lines = g_strsplit (out ? out : "", "\n", -1);
+    int n = 0;
+    for (int i = 0; lines[i]; i++) {
+        char *uri = strstr (lines[i], "dnssd://");
+        if (!uri || (!strstr (uri, "._ipp._tcp") && !strstr (uri, "._ipps._tcp")))
+            continue;
+        g_strstrip (uri);
+        char *end = strstr (uri, "._ipp");
+        g_autofree char *raw = g_strndup (uri + 8, end - uri - 8);
+        g_autofree char *label = g_uri_unescape_string (raw, NULL);
+        gboolean known = FALSE;
+        for (guint k = 0; P.names && k < P.names->len; k++) {
+            g_autofree char *a = g_str_to_ascii (label, NULL);
+            for (char *p = a; *p; p++)
+                if (!g_ascii_isalnum (*p) && *p != '-')
+                    *p = '_';
+            known |= !strcmp (a, P.names->pdata[k]);
+        }
+        GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
+        GtkWidget *l = gtk_label_new (label ? label : raw);
+        gtk_label_set_xalign (GTK_LABEL (l), 0);
+        gtk_label_set_ellipsize (GTK_LABEL (l), PANGO_ELLIPSIZE_END);
+        gtk_widget_set_hexpand (l, TRUE);
+        GtkWidget *b = gtk_button_new_with_label (known ? "Déjà là" : "Ajouter");
+        gtk_widget_set_sensitive (b, !known);
+        g_object_set_data_full (G_OBJECT (b), "label", g_strdup (label ? label : raw), g_free);
+        g_signal_connect_data (b, "clicked", G_CALLBACK (on_found_add), g_strdup (uri), free_uri, 0);
+        gtk_box_append (GTK_BOX (row), l);
+        gtk_box_append (GTK_BOX (row), b);
+        gtk_list_box_append (GTK_LIST_BOX (P.found), row);
+        n++;
+    }
+    if (!n)
+        gtk_list_box_append (GTK_LIST_BOX (P.found),
+                             korin_applet_hint (err ? "La recherche a échoué." : "Aucune imprimante IPP annoncée sur le réseau."));
+    gtk_widget_set_visible (P.found, TRUE);
+}
+
+static void
+on_scan (GtkButton *b, gpointer data)
+{
+    g_autoptr (GError) err = NULL;
+    g_autoptr (GSubprocess) p = g_subprocess_new (G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE, &err,
+                                                  "env", "LC_ALL=C", "lpinfo", "--timeout", "6",
+                                                  "--include-schemes", "dnssd", "-v", NULL);
+    if (!p) {
+        korin_applet_set_message (P.host, err->message, TRUE);
         return;
     }
-    gtk_editable_set_text (GTK_EDITABLE (P.address), "");
-    korin_applet_set_message (P.host, "Imprimante ajoutée.", FALSE);
-    refresh ();
+    gtk_widget_set_sensitive (P.scan, FALSE);
+    gtk_button_set_label (GTK_BUTTON (P.scan), "Recherche…");
+    g_subprocess_communicate_utf8_async (p, NULL, NULL, on_scanned, NULL);
 }
 
 static void
@@ -157,7 +255,7 @@ on_cancel (GtkButton *b, gpointer data)
 
 /* ---- les listes ---- */
 
-static void free_data (gpointer data, GClosure *c) { g_free (data); }
+
 
 static void
 clear (GtkWidget *list)
@@ -218,7 +316,7 @@ refresh (void)
         gtk_label_set_xalign (GTK_LABEL (l), 0);
         gtk_widget_set_hexpand (l, TRUE);
         GtkWidget *c = gtk_button_new_with_label ("Annuler");
-        g_signal_connect_data (c, "clicked", G_CALLBACK (on_cancel), g_strdup (f[0]), free_data, 0);
+        g_signal_connect_data (c, "clicked", G_CALLBACK (on_cancel), g_strdup (f[0]), free_uri, 0);
         gtk_box_append (GTK_BOX (row), l);
         gtk_box_append (GTK_BOX (row), c);
         gtk_list_box_append (GTK_LIST_BOX (P.queue), row);
@@ -264,6 +362,18 @@ build (KorinAppletHost *host)
     gtk_box_append (GTK_BOX (ar), P.address);
     gtk_box_append (GTK_BOX (ar), button ("Ajouter", G_CALLBACK (on_add)));
     gtk_box_append (GTK_BOX (box), ar);
+    GtkWidget *sr = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *sh = korin_applet_hint ("Ou chercher celles que le réseau annonce :");
+    gtk_widget_set_hexpand (sh, TRUE);
+    P.scan = button ("Rechercher", G_CALLBACK (on_scan));
+    gtk_box_append (GTK_BOX (sr), sh);
+    gtk_box_append (GTK_BOX (sr), P.scan);
+    gtk_box_append (GTK_BOX (box), sr);
+    P.found = gtk_list_box_new ();
+    gtk_list_box_set_selection_mode (GTK_LIST_BOX (P.found), GTK_SELECTION_NONE);
+    gtk_widget_add_css_class (P.found, "korin-pane-list");
+    gtk_widget_set_visible (P.found, FALSE);
+    gtk_box_append (GTK_BOX (box), P.found);
     gtk_box_append (GTK_BOX (box), korin_applet_hint ("Imprimantes IPP Everywhere ou AirPrint (la plupart depuis 2013)."));
 
     GtkWidget *q = korin_applet_section ("File d'impression");
@@ -285,9 +395,15 @@ apply (KorinAppletHost *host)   /* « Actualiser » */
     korin_applet_set_message (host, NULL, FALSE);
 }
 
+static void
+close_pane (void)
+{
+    P.found = NULL;   /* (une recherche en cours ne remplit plus rien) */
+}
+
 const int korin_applet_abi = KORIN_APPLET_ABI;
 const KorinApplet korin_applet = {
     .name = "printconf", .label = "Imprimantes", .title = "Imprimantes", .icon = "printconf", .order = 150,
     .needs = "/usr/sbin/lpadmin",
-    .build = build, .apply = apply,
+    .build = build, .apply = apply, .close = close_pane,
 };
