@@ -577,3 +577,26 @@ gridview > child:selected {
     color: @korin_text2;
     font-size: 13px;
 }
+
+/* un choix en segments (Normale | Tactile), comme celui de Korin OS : une piste, le choix en relief */
+.korin-segmented {
+    background-color: @korin_sunken;
+    border-radius: 8px;
+    padding: 3px;
+}
+
+.korin-segmented > button {
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 6px;
+    color: @korin_text2;
+    padding: 4px 14px;
+}
+
+.korin-segmented > button:checked {
+    background-color: @korin_surface;
+    color: @korin_text1;
+    font-weight: 600;
+    box-shadow: 0 1px 2px alpha(black, 0.12);
+}

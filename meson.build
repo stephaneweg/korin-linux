@@ -18,7 +18,7 @@ korin_datadir = get_option('prefix') / get_option('datadir') / 'korin'
 add_project_arguments('-DKORIN_DATADIR="' + korin_datadir + '"', language : 'c')
 
 common_inc = include_directories('src/common')
-common = static_library('korin-common', 'src/common/korin-theme.c', 'src/common/korin-catalog.c',
+common = static_library('korin-common', 'src/common/korin-theme.c', 'src/common/korin-catalog.c', 'src/common/korin-wfini.c',
   dependencies : [gtk])
 
 subdir('src/korin-bar')

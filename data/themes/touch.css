@@ -1,0 +1,39 @@
+/* Taille des contrôles : Tactile (Réglages > Écran ; density = touch de Korin OS) : des cibles
+ * plus grandes pour le doigt, sur l'écran tactile du PocketTerm. Chargée après base.css. */
+button,
+dropdown > button,
+entry,
+spinbutton {
+    min-height: 40px;
+    min-width: 40px;
+}
+
+checkbutton {
+    min-height: 40px;
+}
+
+checkbutton check,
+checkbutton radio {
+    min-width: 22px;
+    min-height: 22px;
+}
+
+scale slider {
+    min-width: 28px;
+    min-height: 28px;
+}
+
+list > row,
+listview > row,
+.korin-side > row {
+    min-height: 48px;
+}
+
+.korin-bar-box {
+    min-height: 36px;
+}
+
+.korin-bar-box button {
+    min-height: 32px;
+    padding: 0 10px;
+}

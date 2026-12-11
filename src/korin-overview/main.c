@@ -248,6 +248,20 @@ launch (GAppInfo *info)
     close_overview ();
 }
 
+/* Le nom du bureau n (1…) : [desks] names de dash.ini (Réglages › Panel), sinon « Bureau n ». */
+static char *
+desk_name (int n)
+{
+    g_autoptr (GKeyFile) kf = g_key_file_new ();
+    g_autofree char *user = g_build_filename (g_get_user_config_dir (), "korin", "dash.ini", NULL);
+    if (!g_key_file_load_from_file (kf, user, G_KEY_FILE_NONE, NULL))
+        g_key_file_load_from_file (kf, "/etc/korin/dash.ini", G_KEY_FILE_NONE, NULL);
+    g_auto (GStrv) names = g_key_file_get_string_list (kf, "desks", "names", NULL, NULL);
+    if (names && (int) g_strv_length (names) >= n && *g_strstrip (names[n - 1]))
+        return g_strdup (names[n - 1]);
+    return g_strdup_printf ("Bureau %d", n);
+}
+
 /* ---- les apps épinglées (dash.ini : celui du compte, sinon /etc/korin) ---------- */
 
 static char **
@@ -794,7 +808,8 @@ refresh_desks (void)
                 count += vx == x && vy == y;
             }
             int n = y * gw + x + 1;
-            g_autofree char *label = count ? g_strdup_printf ("Bureau %d · %d", n, count) : g_strdup_printf ("Bureau %d", n);
+            g_autofree char *dname = desk_name (n);
+            g_autofree char *label = count ? g_strdup_printf ("%s · %d", dname, count) : g_strdup (dname);
             GtkWidget *b = gtk_button_new_with_label (label);
             gtk_widget_add_css_class (b, "korin-pill");
             if (x == cx && y == cy)
@@ -1265,6 +1280,14 @@ on_wf_event (JsonObject *ev, gpointer data)
     }
 }
 
+static void
+on_dash_file (GFileMonitor *m, GFile *f, GFile *o, GFileMonitorEvent ev, gpointer data)
+{
+    if (ev == G_FILE_MONITOR_EVENT_CHANGES_DONE_HINT || ev == G_FILE_MONITOR_EVENT_CREATED ||
+        ev == G_FILE_MONITOR_EVENT_MOVED_IN || ev == G_FILE_MONITOR_EVENT_RENAMED)
+        refresh_dash ();
+}
+
 /* ---- l'application -------------------------------------------------------- */
 
 static int
@@ -1290,6 +1313,14 @@ on_startup (GApplication *app, gpointer data)
     g_autoptr (GError) err = NULL;
 
     korin_theme_apply_css (korin_theme_current ());
+    /* dash.ini changé ailleurs (Réglages › Panel) : le dash suit */
+    {
+        g_autofree char *dash = g_build_filename (g_get_user_config_dir (), "korin", "dash.ini", NULL);
+        g_autoptr (GFile) f = g_file_new_for_path (dash);
+        GFileMonitor *mon = g_file_monitor_file (f, G_FILE_MONITOR_WATCH_MOVES, NULL, NULL);
+        if (mon)
+            g_signal_connect (mon, "changed", G_CALLBACK (on_dash_file), NULL);
+    }
     GSimpleAction *open = g_simple_action_new_stateful ("open", NULL, g_variant_new_boolean (FALSE));
     g_simple_action_set_enabled (open, FALSE); /* (un état à lire, pas une commande) */
     g_action_map_add_action (G_ACTION_MAP (app), G_ACTION (open));

@@ -104,16 +104,35 @@ korin_theme_accent (const KorinTheme *theme, const KorinAccent *accent)
 }
 
 gboolean
-korin_theme_save (const KorinTheme *theme, const KorinAccent *accent, GError **error)
+korin_theme_touch (void)
+{
+    g_autofree char *d = setting ("density");
+    return d && !g_ascii_strcasecmp (d, "touch");
+}
+
+static gboolean
+save_all (const KorinTheme *theme, const KorinAccent *accent, gboolean touch, GError **error)
 {
     g_autofree char *path = korin_theme_user_file ();
     g_autofree char *dir = g_path_get_dirname (path);
-    g_autofree char *text = g_strdup_printf ("# Thème du bureau Korin (Réglages > Thème)\ntheme = %s\n%s%s%s",
+    g_autofree char *text = g_strdup_printf ("# Thème du bureau Korin (Réglages > Thème, Écran)\ntheme = %s\n%s%s%sdensity = %s\n",
                                              theme->id, accent ? "accent = " : "", accent ? accent->id : "",
-                                             accent ? "\n" : "");
+                                             accent ? "\n" : "", touch ? "touch" : "normal");
 
     g_mkdir_with_parents (dir, 0755);
     return g_file_set_contents (path, text, -1, error);
+}
+
+gboolean
+korin_theme_save (const KorinTheme *theme, const KorinAccent *accent, GError **error)
+{
+    return save_all (theme, accent, korin_theme_touch (), error);
+}
+
+gboolean
+korin_theme_save_touch (gboolean touch, GError **error)
+{
+    return save_all (korin_theme_current (), korin_accent_current (), touch, error);
 }
 
 /* ---- les feuilles chargées, et leur rechargement ---- */
@@ -204,6 +223,8 @@ load (const KorinTheme *theme)
     load_css (file);
     load_css ("windows.css");
     load_css ("base.css");
+    if (korin_theme_touch ())   /* Tactile : des contrôles plus grands (comme density = touch de Korin OS) */
+        load_css ("touch.css");
     load_accent (theme, korin_accent_current ());
     g_object_set (gtk_settings_get_default (), "gtk-application-prefer-dark-theme", theme->dark, NULL);
 }

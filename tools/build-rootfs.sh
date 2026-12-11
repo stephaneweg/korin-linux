@@ -17,7 +17,7 @@ PKGS=(
     # Disques et premier démarrage (agrandissement de la partition)
     e2fsprogs dosfstools exfatprogs fdisk cloud-guest-utils zram-tools
     # Réseau, Wi-Fi, Bluetooth (BCM43455)
-    network-manager wpasupplicant iw rfkill openssh-server firmware-brcm80211 bluez bluez-firmware
+    network-manager wpasupplicant iw rfkill openssh-server wlr-randr firmware-brcm80211 bluez bluez-firmware
     # Son
     pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils
     # Graphique : Wayland, Wayfire, GTK4, Mesa (V3D)

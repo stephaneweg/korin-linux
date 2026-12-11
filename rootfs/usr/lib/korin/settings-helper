@@ -9,6 +9,7 @@
 #   settings-helper country BE                        le pays du Wi-Fi (canaux permis), tout de suite et
 #                                                     au démarrage (cmdline.txt)
 #   settings-helper i2smic on|off                     le micro I2S (INMP441) au démarrage (config.txt)
+#   settings-helper ssh on|off                        le serveur SSH, tout de suite et au démarrage
 #
 # Plusieurs commandes à la suite : « settings-helper keyboard be '' -- timezone Europe/Brussels ».
 set -u
@@ -69,6 +70,14 @@ i2smic() {
     esac
 }
 
+ssh_set() {
+    case "$1" in
+        on) systemctl enable --now ssh >/dev/null 2>&1 || fail "le serveur SSH ne démarre pas" ;;
+        off) systemctl disable --now ssh >/dev/null 2>&1 || fail "le serveur SSH ne s'arrête pas" ;;
+        *) fail "on ou off" ;;
+    esac
+}
+
 while [ $# -gt 0 ]; do
     cmd=$1; shift
     args=()
@@ -80,6 +89,7 @@ while [ $# -gt 0 ]; do
         timezone) timezone "${args[@]}" ;;
         country) country "${args[@]}" ;;
         i2smic) i2smic "${args[@]}" ;;
+        ssh) ssh_set "${args[@]}" ;;
         *) fail "commande inconnue : $cmd" ;;
     esac
 done

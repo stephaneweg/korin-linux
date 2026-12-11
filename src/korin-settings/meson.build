@@ -15,6 +15,9 @@ applets = {
   'region' : [],
   'wifi' : [libnm],
   'sound' : [json_glib, m],
+  'display' : [json_glib, m],
+  'panel' : [gio_unix],
+  'remote' : [],
 }
 foreach a, deps : applets
   shared_module(a, 'applets' / a + '.c',

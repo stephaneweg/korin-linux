@@ -39,8 +39,14 @@ const KorinAccent *korin_accent_current (void);
 /* La couleur d'accent effective d'un thème avec cet accent (NULL : celui du thème). */
 guint32 korin_theme_accent (const KorinTheme *theme, const KorinAccent *accent);
 
-/* Écrit le thème et l'accent (NULL : aucun) dans le fichier de l'utilisateur. */
+/* La taille des contrôles (clé « density = normal | touch ») : TRUE pour Tactile (touch.css). */
+gboolean korin_theme_touch (void);
+
+/* Écrit le thème et l'accent (NULL : aucun) dans le fichier de l'utilisateur (la taille des
+ * contrôles est gardée). */
 gboolean korin_theme_save (const KorinTheme *theme, const KorinAccent *accent, GError **error);
+/* Écrit la taille des contrôles (le thème et l'accent sont gardés). */
+gboolean korin_theme_save_touch (gboolean touch, GError **error);
 
 /* Charge base.css, la feuille du thème et l'accent dans l'affichage par défaut, puis suit
  * le fichier de l'utilisateur : un changement (volet Thème des Réglages) recharge tout,

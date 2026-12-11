@@ -276,6 +276,7 @@ activate (GtkApplication *app, gpointer data)
     GtkWidget *side_handle = gtk_window_handle_new ();
     gtk_window_handle_set_child (GTK_WINDOW_HANDLE (side_handle), side_scroll);
     gtk_widget_add_css_class (side_handle, "korin-side-pane");
+    gtk_widget_set_size_request (side_handle, 184, -1);   /* (même largeur pour tous les volets) */
 
     /* à droite : l'en-tête (titre, boutons de la fenêtre), le volet, le bas */
     GtkWidget *header = gtk_header_bar_new ();
