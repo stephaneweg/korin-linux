@@ -248,7 +248,7 @@ launch (GAppInfo *info)
     close_overview ();
 }
 
-/* Le nom du bureau n (1…) : [desks] names de dash.ini (Réglages › Panel), sinon « Bureau n ». */
+/* Le nom du bureau n (1…) : [desks] names de dash.ini (Réglages › Dash), sinon « Bureau n ». */
 static char *
 desk_name (int n)
 {
@@ -1313,7 +1313,7 @@ on_startup (GApplication *app, gpointer data)
     g_autoptr (GError) err = NULL;
 
     korin_theme_apply_css (korin_theme_current ());
-    /* dash.ini changé ailleurs (Réglages › Panel) : le dash suit */
+    /* dash.ini changé ailleurs (Réglages › Dash) : le dash suit */
     {
         g_autofree char *dash = g_build_filename (g_get_user_config_dir (), "korin", "dash.ini", NULL);
         g_autoptr (GFile) f = g_file_new_for_path (dash);

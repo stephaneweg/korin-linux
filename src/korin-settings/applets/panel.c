@@ -1,4 +1,4 @@
-/* Réglages › Panel (comme le volet Panel de Korin OS, src/apps/control/applets/panel.cpp). Sous Korin
+/* Réglages › Dash (le volet Panel de Korin OS, src/apps/control/applets/panel.cpp). Sous Korin
  * Linux, le panel est le dash de la vue d'ensemble :
  *   * les RACCOURCIS du dash : ajouter une application de la liste de toutes, en retirer une, la
  *     déplacer ([dash] pinned de ~/.config/korin/dash.ini, que la vue d'ensemble suit) ;
@@ -311,6 +311,6 @@ apply (KorinAppletHost *host)
 
 const int korin_applet_abi = KORIN_APPLET_ABI;
 const KorinApplet korin_applet = {
-    .name = "panelconf", .label = "Panel", .title = "Panel", .icon = "panelconf", .order = 40,
+    .name = "panelconf", .label = "Dash", .title = "Dash", .icon = "panelconf", .order = 40,
     .build = build, .apply = apply,
 };
