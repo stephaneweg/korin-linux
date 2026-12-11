@@ -1,0 +1,7 @@
+# Le dépôt de Raspberry Pi, pour Chromium et Widevine seulement (Netflix et les autres
+# sites à DRM) : /etc/apt/preferences.d/raspberrypi n'y prend rien d'autre.
+Types: deb
+URIs: http://archive.raspberrypi.com/debian
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/raspberrypi-archive.asc

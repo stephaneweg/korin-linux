@@ -1,0 +1,9 @@
+# Du dépôt de Raspberry Pi, seulement le Chromium modifié par Raspberry Pi (il trouve
+# Widevine dans /opt/WidevineCdm) et Widevine lui-même ; tout le reste vient de Debian.
+Package: *
+Pin: origin archive.raspberrypi.com
+Pin-Priority: -1
+
+Package: chromium chromium-common chromium-l10n chromium-sandbox chromium-driver libwidevinecdm0
+Pin: origin archive.raspberrypi.com
+Pin-Priority: 600
