@@ -10,6 +10,7 @@ need_root "$@"
 
 DEVROOT="$BUILD/devroot"
 OUT="$BUILD/debs"
+PUBLISHED="${KORIN_PACKAGES:-$REPO/../korin-linux-packages}/pi4"
 # Reproductibles : mêmes fichiers, même .deb (dates ramenées au dernier changement de
 # packages/versions.ini) ; publish-repo.sh refuse un .deb différent sous la même version.
 SOURCE_DATE_EPOCH=$(git -c safe.directory='*' -C "$REPO" log -1 --format=%ct -- packages/versions.ini)
@@ -54,6 +55,14 @@ for pkg in korin-ports-common korin-arabesque korin-koton korin-claudecode; do
     [ -d "$src" ] || { echo "$pkg : $src absent (build-ports.sh, build-claudecode.sh)" >&2; exit 1; }
     ver=$(ini "$REPO/packages/versions.ini" pi4 "$pkg")
     [ -n "$ver" ] || { echo "$pkg : pas de version dans packages/versions.ini" >&2; exit 1; }
+    # Une version déjà publiée ne se refait pas (une nouvelle compilation donne d'autres
+    # octets) : on reprend le .deb du dépôt. Changer le paquet = augmenter sa version.
+    published="$PUBLISHED/pool/main/${pkg:0:1}/$pkg/${pkg}_${ver}_arm64.deb"
+    if [ -f "$published" ]; then
+        cp "$published" "$OUT/"
+        echo "$pkg $ver : déjà publié, repris du dépôt"
+        continue
+    fi
     stage="$BUILD/deb-stage/$pkg"
     rm -rf "$stage"
     mkdir -p "$stage"
