@@ -8,6 +8,8 @@ export XDG_CURRENT_DESKTOP=Korin:wlroots
 export MOZ_ENABLE_WAYLAND=1
 export QT_QPA_PLATFORM="wayland;xcb"
 export GDK_BACKEND=wayland,x11
+# Les manettes configurées dans Réglages › Manette, pour les jeux (SDL 2 et 3)
+export SDL_GAMECONTROLLERCONFIG_FILE="$HOME/.config/korin/gamecontrollerdb.txt"
 # GTK 4 dessine en OpenGL : sur le Pi, son rendu Vulkan (v3dv) laisse blancs les
 # fonds transparents de la vue d'ensemble.
 export GSK_RENDERER=ngl

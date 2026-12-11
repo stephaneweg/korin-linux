@@ -761,3 +761,30 @@ popover.korin-panel-menu > contents {
 popover.korin-panel-menu .korin-current label {
     font-weight: 600;
 }
+
+/* Réglages › Manette : les onglets (comme ceux de Korin OS) et les cases des boutons */
+button.korin-tab {
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 6px;
+    padding: 4px 18px;
+    color: @korin_text1;
+}
+
+button.korin-tab:checked {
+    background-color: @korin_accent_light;
+}
+
+.korin-key {
+    border: 1px solid @korin_line_strong;
+    border-radius: 4px;
+    background-color: @korin_surface;
+    padding: 1px 8px;
+    font-size: 12px;
+}
+
+.korin-key.asked {
+    border-color: @korin_accent;
+    background-color: @korin_accent_light;
+}
