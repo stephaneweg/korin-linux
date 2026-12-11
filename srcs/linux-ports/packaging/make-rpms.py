@@ -145,7 +145,6 @@ APPS = {
         'desc': "Joue les jeux .3ds, .cci, .cxi et .3dsx : l'ARM11 recompilé (AArch64 sur le Pi, x86-64 sur le PC), le GPU "
                 "par OpenGL ES 3 (Mesa), sinon le rendu logiciel. Manettes et clavier comme sous Korin OS.",
         'name': 'Nintendo 3DS', 'mime': '',
-        'icon': 'gamelib',	# (pas encore d'icône dans tools/icons : celle de Game Library)
         'bins': ['linux-ports/bin/n3dsemu', 'linux-ports/bin/libkorin-emukit.so'],
         'files': ['src/apps/n3dsemu/sysfont.bcfnt'],
         'trees': ['src/apps/n3dsemu/lang', 'skel/sd0/res/lang'],
@@ -158,7 +157,6 @@ APPS = {
                 "x86-64 sur le PC), le GX par OpenGL ES 3 (Mesa) montré sans copie, sinon le rendu logiciel. Manettes et "
                 "clavier comme sous Korin OS.",
         'name': 'GameCube', 'mime': '',
-        'icon': 'gamelib',	# (pas encore d'icône dans tools/icons : celle de Game Library)
         'bins': ['linux-ports/bin/gcemu', 'linux-ports/bin/libkorin-emukit.so'],
         'trees': ['src/apps/gcemu/lang', 'skel/sd0/res/lang'],
         'req': {'fluidsynth-libs': '*', 'libglvnd-egl': '*', 'libglvnd-gles': '*', 'libzstd': '*'},

@@ -575,23 +575,21 @@ on_settings (GtkButton *b, gpointer data)
     spawn ("korin-settings");
 }
 
+/* Éteindre : le dialogue de fin de session (korin-shutdown), comme le bouton d'alimentation de Korin OS */
+static void
+on_power (GtkButton *b, gpointer data)
+{
+    gtk_popover_popdown (GTK_POPOVER (Q.quick));
+    spawn ("korin-shutdown");
+}
+
 static GtkWidget *
 power_button (void)
 {
-    GMenu *menu = g_menu_new ();
-    g_menu_append (menu, "Fermer la session", "app.logout");
-    g_menu_append (menu, "Redémarrer", "app.reboot");
-    g_menu_append (menu, "Éteindre", "app.poweroff");
-    GtkWidget *b = gtk_menu_button_new ();
-    gtk_menu_button_set_icon_name (GTK_MENU_BUTTON (b), "system-shutdown-symbolic");
-    gtk_menu_button_set_menu_model (GTK_MENU_BUTTON (b), G_MENU_MODEL (menu));
-    gtk_menu_button_set_always_show_arrow (GTK_MENU_BUTTON (b), FALSE);
+    GtkWidget *b = gtk_button_new_from_icon_name ("system-shutdown-symbolic");
     gtk_widget_add_css_class (b, "korin-round");
     gtk_widget_set_tooltip_text (b, "Éteindre");
-    GtkPopover *pop = gtk_menu_button_get_popover (GTK_MENU_BUTTON (b));
-    gtk_widget_add_css_class (GTK_WIDGET (pop), "korin-menu");
-    gtk_popover_set_has_arrow (pop, FALSE);
-    g_object_unref (menu);
+    g_signal_connect (b, "clicked", G_CALLBACK (on_power), NULL);
     return b;
 }
 

@@ -155,25 +155,11 @@ act_software (GSimpleAction *a, GVariant *p, gpointer data)
     spawn ("korin-software");
 }
 
+/* Fermer la session, Redémarrer, Éteindre : le dialogue korin-shutdown, comme /sys/shutdown de Korin OS */
 static void
-act_logout (GSimpleAction *a, GVariant *p, gpointer data)
+act_shutdown (GSimpleAction *a, GVariant *p, gpointer data)
 {
-    const char *id = g_getenv ("XDG_SESSION_ID");
-    g_autofree char *cmd = id ? g_strdup_printf ("loginctl terminate-session %s", id)
-                              : g_strdup ("pkill -x wayfire");
-    spawn (cmd);
-}
-
-static void
-act_reboot (GSimpleAction *a, GVariant *p, gpointer data)
-{
-    spawn ("systemctl reboot");
-}
-
-static void
-act_poweroff (GSimpleAction *a, GVariant *p, gpointer data)
-{
-    spawn ("systemctl poweroff");
+    spawn ("korin-shutdown");
 }
 
 /* La vue d'ensemble ouverte : la barre devient foncée et le bouton Korin reste allumé,
@@ -253,9 +239,7 @@ os_button (GtkApplication *app)
     static const GActionEntry entries[] = {
         { "terminal", act_terminal },
         { "software", act_software },
-        { "logout", act_logout },
-        { "reboot", act_reboot },
-        { "poweroff", act_poweroff },
+        { "shutdown", act_shutdown },
     };
     g_action_map_add_action_entries (G_ACTION_MAP (app), entries, G_N_ELEMENTS (entries), app);
 
@@ -264,9 +248,7 @@ os_button (GtkApplication *app)
     GMenu *session = g_menu_new ();
     g_menu_append (apps, "Terminal", "app.terminal");
     g_menu_append (apps, "Logithèque", "app.software");
-    g_menu_append (session, "Fermer la session", "app.logout");
-    g_menu_append (session, "Redémarrer", "app.reboot");
-    g_menu_append (session, "Éteindre", "app.poweroff");
+    g_menu_append (session, "Éteindre…", "app.shutdown");
     g_menu_append_section (menu, NULL, G_MENU_MODEL (apps));
     g_menu_append_section (menu, NULL, G_MENU_MODEL (session));
 

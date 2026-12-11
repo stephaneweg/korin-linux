@@ -49,6 +49,7 @@ subdir('src/korin-setup')
 subdir('src/korin-software')
 subdir('src/korin-settings')
 subdir('src/korin-padkeys')
+subdir('src/korin-shutdown')
 install_subdir('data/setup', install_dir : korin_datadir)
 
 # Les icônes de Korin OS (srcs/tools/icons/rendered, format ARIC) : korin-<nom>.png dans hicolor

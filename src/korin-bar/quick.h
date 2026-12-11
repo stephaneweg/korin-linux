@@ -2,6 +2,6 @@
 #pragma once
 #include <gtk/gtk.h>
 
-/* Le bouton de la zone d'état, avec clock (l'étiquette de l'heure) à sa droite. Les actions
- * app.logout, app.reboot et app.poweroff doivent exister (le bouton Éteindre). */
+/* Le bouton de la zone d'état, avec clock (l'étiquette de l'heure) à sa droite. Son bouton
+ * Éteindre ouvre le dialogue korin-shutdown. */
 GtkWidget *korin_quick_tray (GtkWidget *clock);

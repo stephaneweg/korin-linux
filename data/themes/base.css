@@ -35,6 +35,18 @@ window.korin-bar {
     background-color: alpha(white, 0.14);
 }
 
+/* (les menus de la barre gardent leurs couleurs : le texte clair de la barre foncée ne les
+ * atteint pas, sinon gris clair sur leur fond clair) */
+.korin-bar-box.overview-open popover label,
+.korin-bar-box.overview-open popover modelbutton {
+    color: @korin_text1;
+}
+
+.korin-bar-box.overview-open popover modelbutton:hover,
+.korin-bar-box.overview-open popover modelbutton:hover label {
+    color: white;
+}
+
 /* Les entrées de la barre : bouton de l'OS, nom de l'app, zone d'état. */
 .korin-bar-box button {
     background: none;
@@ -816,4 +828,13 @@ button.korin-tab:checked {
 .korin-key.asked {
     border-color: @korin_accent;
     background-color: @korin_accent_light;
+}
+
+/* Le dialogue de fin de session (korin-shutdown), comme /sys/shutdown de Korin OS */
+window.korin-shutdown .korin-shutdown-question {
+    font-weight: bold;
+}
+
+window.korin-shutdown .dim-label {
+    color: @korin_text3;
 }

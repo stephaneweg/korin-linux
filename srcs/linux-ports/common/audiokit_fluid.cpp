@@ -161,6 +161,8 @@ struct Stream
 };
 Stream g_st[MAX_STREAM + 1];
 
+static bool verbose_on (void) { static int v = getenv ("KORIN_FLUID_VERBOSE") ? 1 : 0; return v; }
+
 int stream_cb (void *data, int len, int nfx, float **fx, int nout, float **out)
 {
 	(void) nfx; (void) fx;
@@ -173,6 +175,9 @@ int stream_cb (void *data, int len, int nfx, float **fx, int nout, float **out)
 		if (nout > 0) out[0][i] = f[0] / 32768.0f;
 		if (nout > 1) out[1][i] = f[1] / 32768.0f;
 	}
+	if (i < len && i > 0 && verbose_on ())
+		fprintf (stderr, "audiokit: flux vide (%d trames de silence sur %d)
+", len - i, len);
 	for (; i < len; i++) { if (nout > 0) out[0][i] = 0; if (nout > 1) out[1][i] = 0; }
 	long before = s->played;
 	s->played += len;
@@ -414,8 +419,10 @@ long ak_open (long rate, long channels, long bits, long out)
 	pthread_cond_init (&s.space, 0);
 	s.set = new_fluid_settings ();
 	fluid_settings_setnum (s.set, "synth.sample-rate", RATE);
-	fluid_settings_setint (s.set, "audio.period-size", 256);
-	fluid_settings_setint (s.set, "audio.periods", 4);
+	// 1024 trames (23 ms) : fluidsynth en fait le node.latency de PipeWire, qui l'impose a tout le graphe ; 256 (5,8 ms)
+	// faisait gresiller le son du Pi 4 (HDMI). L'avance d'EmuKit (46 a 70 ms) reste au-dessus.
+	fluid_settings_setint (s.set, "audio.period-size", 1024);
+	fluid_settings_setint (s.set, "audio.periods", 2);
 	const char *drv = getenv ("KORIN_AUDIO_DRIVER");
 	const char *order[] = { drv && *drv ? drv : "pipewire", "pulseaudio", "alsa" };
 	s.drv = 0;
