@@ -29,6 +29,8 @@ PKGS=(
     libfluidsynth3 fluid-soundfont-gm libssl3t64 libsecret-1-0 libmp3lame0 curl ca-certificates zenity xdg-utils
     # Logithèque : pkexec et l'agent qui demande le mot de passe
     pkexec mate-polkit
+    # Notifications (mako ; notify-send pour les scripts)
+    mako-notifier libnotify-bin
     # GPIO et bus
     gpiod i2c-tools
     # Impression (Réglages › Imprimantes) : CUPS, l'imprimante PDF, Avahi (trouver celles du réseau)
