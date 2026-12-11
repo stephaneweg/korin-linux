@@ -12,6 +12,7 @@ cp /etc/korin/setup-wayfire.ini "$dir/wayfire.ini"
 export XDG_SESSION_TYPE=wayland
 export XDG_CURRENT_DESKTOP=Korin:wlroots
 export GDK_BACKEND=wayland
+export GSK_RENDERER=ngl
 export KORIN_SETUP_WAYFIRE_INI="$dir/wayfire.ini"
 export KORIN_SETUP_APPLY=/usr/lib/korin/setup-apply-root
 

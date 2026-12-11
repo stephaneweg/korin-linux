@@ -8,6 +8,9 @@ export XDG_CURRENT_DESKTOP=Korin:wlroots
 export MOZ_ENABLE_WAYLAND=1
 export QT_QPA_PLATFORM="wayland;xcb"
 export GDK_BACKEND=wayland,x11
+# GTK 4 dessine en OpenGL : sur le Pi, son rendu Vulkan (v3dv) laisse blancs les
+# fonds transparents de la vue d'ensemble.
+export GSK_RENDERER=ngl
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}/korin"
 mkdir -p "$config"
