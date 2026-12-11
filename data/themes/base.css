@@ -11,7 +11,7 @@ window.korin-bar {
     box-shadow: 0 1px 3px alpha(black, 0.12);
     min-height: 30px;
     padding: 0 6px;
-    font-family: "DejaVu Sans";
+    font-family: "Inter";
     font-size: 13px;
     color: @korin_text1;
     transition: background-color 280ms ease-out, color 280ms ease-out, border-color 280ms ease-out;
@@ -356,4 +356,194 @@ button.korin-menu-item {
 
 button.korin-menu-item:hover {
     background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* ---- Réglages (korin-settings), comme ceux de Korin OS : la liste à gauche, le volet à
+ * droite, son titre en haut avec les boutons de la fenêtre, Appliquer en bas ---- */
+window.korin-settings > .korin-no-titlebar {
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+}
+
+.korin-side-pane {
+    background-color: @korin_sunken;
+    border-right: 1px solid @korin_line;
+    min-width: 160px;
+}
+
+.korin-side {
+    background: none;
+    padding: 12px 8px;
+}
+
+.korin-side > row {
+    min-height: 40px;
+    padding: 0 8px;
+    border-radius: 8px;
+    color: @korin_text1;
+}
+
+.korin-side > row:hover {
+    background-color: alpha(@korin_text1, 0.05);
+}
+
+.korin-side > row:selected {
+    background-color: @korin_accent_light;
+    color: @korin_text1;
+    font-weight: 600;
+}
+
+.korin-pane-main {
+    background-color: @korin_face;
+}
+
+.korin-pane-header {
+    background: none;
+    box-shadow: none;
+    border-bottom: 1px solid @korin_line;
+    margin: 0 16px;
+    padding: 6px 0 4px 0;
+    min-height: 40px;
+}
+
+.korin-pane-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: @korin_text1;
+}
+
+.korin-pane-header windowcontrols button {
+    background: none;
+    box-shadow: none;
+    color: @korin_text2;
+    min-width: 26px;
+    min-height: 26px;
+}
+
+.korin-pane {
+    padding: 14px 16px;
+}
+
+.korin-pane-bottom {
+    border-top: 1px solid @korin_line;
+    padding: 10px 16px;
+}
+
+.korin-pane-message {
+    color: @korin_text2;
+    font-size: 13px;
+}
+
+.korin-pane-message.error {
+    color: @korin_danger;
+    font-weight: 600;
+}
+
+.korin-section {
+    font-weight: 600;
+    color: @korin_text1;
+}
+
+.korin-hint {
+    color: @korin_text2;
+    font-size: 13px;
+}
+
+/* les couleurs d'accent du volet Thème (la couleur : une feuille du volet) */
+button.korin-swatch {
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    box-shadow: none;
+}
+
+button.korin-swatch.selected {
+    border-color: @korin_face;
+    outline: 2px solid @korin_text1;
+    outline-offset: 0;
+}
+
+/* les cartes de lignes de réglage (Région, Écran…) : un libellé à gauche, un contrôle à droite */
+.korin-card {
+    background-color: @korin_sunken;
+    border: 1px solid @korin_line;
+    border-radius: 8px;
+}
+
+.korin-card > row,
+.korin-card-row {
+    min-height: 44px;
+    padding: 0 12px;
+}
+
+.korin-card > row:not(:last-child) {
+    border-bottom: 1px solid @korin_line;
+}
+
+window.korin-settings {
+    font-size: 14px;
+}
+
+/* ---- les contrôles de GTK dans l'accent choisi (le thème par défaut de GTK garde le sien :
+ * ses couleurs nommées ne voient pas celles de nos feuilles) ---- */
+button.suggested-action {
+    background-color: @korin_accent;
+    background-image: none;
+    color: white;
+    border-color: @korin_accent_dark;
+}
+
+button.suggested-action:hover {
+    background-color: shade(@korin_accent, 1.08);
+}
+
+button.suggested-action:active {
+    background-color: @korin_accent_dark;
+}
+
+checkbutton check:checked,
+checkbutton radio:checked {
+    background-color: @korin_accent;
+    background-image: none;
+    border-color: @korin_accent;
+    color: white;
+}
+
+switch:checked {
+    background-color: @korin_accent;
+}
+
+scale highlight,
+progressbar progress,
+levelbar block.filled {
+    background-color: @korin_accent;
+    border-color: @korin_accent;
+}
+
+:focus-visible {
+    outline-color: alpha(@korin_accent, 0.6);
+}
+
+entry:focus-within,
+spinbutton:focus-within,
+dropdown:focus-within > button {
+    outline-color: alpha(@korin_accent, 0.6);
+}
+
+selection,
+text selection,
+label selection {
+    background-color: alpha(@korin_accent, 0.35);
+}
+
+list > row:selected,
+listview > row:selected,
+gridview > child:selected {
+    background-color: @korin_accent_light;
+    color: @korin_text1;
 }

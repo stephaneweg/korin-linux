@@ -11,7 +11,8 @@ layer_shell = dependency('gtk4-layer-shell-0')
 wayland_client = dependency('wayland-client')
 gio_unix = dependency('gio-unix-2.0')
 json_glib = dependency('json-glib-1.0')
-m = meson.get_compiler('c').find_library('m')
+cc = meson.get_compiler('c')
+m = cc.find_library('m')
 
 korin_datadir = get_option('prefix') / get_option('datadir') / 'korin'
 add_project_arguments('-DKORIN_DATADIR="' + korin_datadir + '"', language : 'c')
@@ -30,4 +31,10 @@ install_subdir('data/themes', install_dir : korin_datadir)
 libnm = dependency('libnm')
 subdir('src/korin-setup')
 subdir('src/korin-software')
+subdir('src/korin-settings')
 install_subdir('data/setup', install_dir : korin_datadir)
+
+# Les icônes de Korin OS (srcs/tools/icons/rendered, format ARIC) : korin-<nom>.png dans hicolor
+meson.add_install_script(find_program('python3'), meson.project_source_root() / 'tools' / 'korin-icons.py',
+  meson.project_source_root() / 'srcs' / 'tools' / 'icons' / 'rendered',
+  get_option('prefix') / get_option('datadir') / 'icons' / 'hicolor')

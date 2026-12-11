@@ -23,7 +23,10 @@ fi
 # Les sources, copiées (le dépôt est sur NTFS) ; la construction reste dans le chroot.
 rm -rf "$DEVROOT/src/korin" "$DEVROOT/out"
 mkdir -p "$DEVROOT/src/korin"
-cp -r "$REPO/meson.build" "$REPO/src" "$REPO/data" "$DEVROOT/src/korin/"
+cp -r "$REPO/meson.build" "$REPO/src" "$REPO/data" "$REPO/tools" "$DEVROOT/src/korin/"
+# (les icônes de Korin OS : tools/korin-icons.py les installe en PNG)
+mkdir -p "$DEVROOT/src/korin/srcs/tools/icons"
+cp -r "$REPO/srcs/tools/icons/rendered" "$DEVROOT/src/korin/srcs/tools/icons/"
 
 chroot "$DEVROOT" sh -c '
     set -e
@@ -38,6 +41,7 @@ rm -rf "$BUILD/apps-out"
 mv "$DEVROOT/out" "$BUILD/apps-out"
 # Les données viennent du dépôt sur NTFS, où tout paraît exécutable : 0644 hors des bin.
 find "$BUILD/apps-out" -type f ! -path '*/bin/*' -exec chmod 0644 {} +
-find "$BUILD/apps-out" -type f | sed "s|$BUILD/apps-out||"
+find "$BUILD/apps-out" -type f ! -path "*/share/icons/*" | sed "s|$BUILD/apps-out||"
+ls "$BUILD"/apps-out/usr/lib/korin/applets/
 file "$BUILD/apps-out/usr/bin/korin-bar"
 ls "$BUILD"/apps-out/usr/lib/*/wayfire/libkorin-overview.so

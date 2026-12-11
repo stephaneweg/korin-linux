@@ -22,7 +22,7 @@ PKGS=(
     pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils
     # Graphique : Wayland, Wayfire, GTK4, Mesa (V3D)
     wayfire xwayland mesa-vulkan-drivers libgl1-mesa-dri libgtk-4-1 libgtk4-layer-shell0 libjson-glib-1.0-0
-    plymouth greetd fonts-dejavu-core adwaita-icon-theme xdg-user-dirs xdg-desktop-portal-wlr
+    plymouth greetd fonts-dejavu-core fonts-inter adwaita-icon-theme xdg-user-dirs xdg-desktop-portal-wlr
     # Premières applications
     gnome-console foot
     # Apps de Korin portées (srcs/) : son, réseau, coffre, export MP3 ; curl pour installer la CLI de Claude Code

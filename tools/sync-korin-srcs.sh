@@ -32,7 +32,7 @@ paths=(
     # Claude Code : le frontal egui (egui-korin : dépendance par chemin, même hors de Korin)
     src/apps/claudecode src/lib/egui-korin tools/claudecode/icon.py
     # les icônes de Korin (format ARIC)
-    tools/icons/rendered/arabesque.rgba tools/icons/rendered/koton.rgba
+    tools/icons/rendered
 )
 
 for p in "${paths[@]}"; do

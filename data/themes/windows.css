@@ -44,7 +44,7 @@ window > .titlebar:backdrop {
 headerbar .title,
 headerbar > windowhandle > box > .title,
 .titlebar .title {
-    font-family: "DejaVu Sans";
+    font-family: "Inter";
     font-weight: bold;
     font-size: 13px;
 }

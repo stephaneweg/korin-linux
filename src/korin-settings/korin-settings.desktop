@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Réglages
+Comment=Thème, réseau, son, écran et les autres réglages de Korin
+Exec=korin-settings
+Icon=korin-control
+Categories=Settings;System;

@@ -115,10 +115,24 @@ check_size (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     return G_SOURCE_CONTINUE;
 }
 
+static GList *walls;
+
+/* Le thème a changé (Réglages > Thème) : chaque fond se repeint à la prochaine image. */
+static void
+theme_changed (gpointer data)
+{
+    for (GList *l = walls; l; l = l->next) {
+        Wall *wall = l->data;
+        wall->theme = korin_theme_current ();
+        wall->w = wall->h = 0;
+    }
+}
+
 static void
 add_output (GtkApplication *app, GdkMonitor *monitor, const KorinTheme *theme)
 {
     Wall *wall = g_new0 (Wall, 1);
+    walls = g_list_prepend (walls, wall);
     GtkWidget *win = gtk_application_window_new (app);
 
     wall->theme = theme;
@@ -142,6 +156,9 @@ activate (GtkApplication *app, gpointer data)
 {
     const KorinTheme *theme = korin_theme_current ();
     GListModel *monitors = gdk_display_get_monitors (gdk_display_get_default ());
+
+    korin_theme_apply_css (theme);   /* (pour suivre le fichier du thème) */
+    korin_theme_on_change (theme_changed, NULL);
 
     for (guint i = 0; i < g_list_model_get_n_items (monitors); i++) {
         g_autoptr (GdkMonitor) m = g_list_model_get_item (monitors, i);
