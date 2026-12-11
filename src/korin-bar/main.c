@@ -5,6 +5,7 @@
  * à l'étape 3 (docs/CONCEPTION.md). */
 #include <gio/gdesktopappinfo.h>
 #include <gtk/gtk.h>
+#include <string.h>
 #include <gtk4-layer-shell.h>
 
 #include "korin-theme.h"
@@ -110,6 +111,77 @@ act_poweroff (GSimpleAction *a, GVariant *p, gpointer data)
     spawn ("systemctl poweroff");
 }
 
+/* La vue d'ensemble ouverte : la barre devient foncée et le bouton Korin reste allumé,
+ * comme dans Korin OS. L'état vient de korin-overview (action « open » de
+ * org.korin.Overview sur le bus de session), suivi même s'il démarre après la barre. */
+static GtkWidget *os_btn, *bar_box;
+static GDBusActionGroup *overview_actions;
+
+static void
+set_overview_open (gboolean open)
+{
+    if (open) {
+        gtk_widget_add_css_class (os_btn, "overview-open");
+        gtk_widget_add_css_class (bar_box, "overview-open");
+    } else {
+        gtk_widget_remove_css_class (os_btn, "overview-open");
+        gtk_widget_remove_css_class (bar_box, "overview-open");
+    }
+}
+
+static void
+on_overview_state (GActionGroup *g, const char *name, GVariant *state, gpointer data)
+{
+    if (!strcmp (name, "open"))
+        set_overview_open (g_variant_get_boolean (state));
+}
+
+static void
+on_overview_added (GActionGroup *g, const char *name, gpointer data)
+{
+    g_autoptr (GVariant) st = NULL;
+    if (!strcmp (name, "open") && (st = g_action_group_get_action_state (g, "open")))
+        set_overview_open (g_variant_get_boolean (st));
+}
+
+static void
+on_overview_name (GDBusConnection *c, const char *name, const char *owner, gpointer data)
+{
+    /* (nouvelle instance de la vue : on relit ses actions) */
+    g_clear_object (&overview_actions);
+    overview_actions = g_dbus_action_group_get (c, "org.korin.Overview", "/org/korin/Overview");
+    g_signal_connect (overview_actions, "action-state-changed", G_CALLBACK (on_overview_state), NULL);
+    g_signal_connect (overview_actions, "action-added", G_CALLBACK (on_overview_added), NULL);
+    g_strfreev (g_action_group_list_actions (G_ACTION_GROUP (overview_actions)));
+}
+
+static void
+on_overview_gone (GDBusConnection *c, const char *name, gpointer data)
+{
+    set_overview_open (FALSE);
+}
+
+static void
+watch_overview (void)
+{
+    g_bus_watch_name (G_BUS_TYPE_SESSION, "org.korin.Overview", G_BUS_NAME_WATCHER_FLAGS_NONE,
+                      on_overview_name, on_overview_gone, NULL, NULL);
+}
+
+static void
+on_os_clicked (GtkButton *b, gpointer data)
+{
+    spawn ("korin-overview --toggle");
+}
+
+static void
+on_os_secondary (GtkGestureClick *g, int n, double x, double y, gpointer data)
+{
+    gtk_popover_popup (GTK_POPOVER (data));
+}
+
+/* Le bouton « ◆ Korin » : un clic ouvre ou ferme la vue d'ensemble ; le clic droit, le
+ * menu Korin (Terminal, Logithèque, fin de session). */
 static GtkWidget *
 os_button (GtkApplication *app)
 {
@@ -141,13 +213,23 @@ os_button (GtkApplication *app)
     gtk_box_append (GTK_BOX (content), logo);
     gtk_box_append (GTK_BOX (content), name);
 
-    GtkWidget *button = gtk_menu_button_new ();
-    gtk_menu_button_set_child (GTK_MENU_BUTTON (button), content);
-    gtk_menu_button_set_menu_model (GTK_MENU_BUTTON (button), G_MENU_MODEL (menu));
-    gtk_menu_button_set_always_show_arrow (GTK_MENU_BUTTON (button), FALSE);
-    GtkPopover *pop = gtk_menu_button_get_popover (GTK_MENU_BUTTON (button));
-    gtk_widget_add_css_class (GTK_WIDGET (pop), "korin-menu");
-    gtk_popover_set_has_arrow (pop, FALSE);
+    GtkWidget *button = gtk_button_new ();
+    gtk_button_set_child (GTK_BUTTON (button), content);
+    gtk_widget_set_tooltip_text (button, "Vue d'ensemble (Super) ; clic droit : menu Korin");
+    g_signal_connect (button, "clicked", G_CALLBACK (on_os_clicked), NULL);
+
+    GtkWidget *pop = gtk_popover_menu_new_from_model (G_MENU_MODEL (menu));
+    gtk_widget_add_css_class (pop, "korin-menu");
+    gtk_popover_set_has_arrow (GTK_POPOVER (pop), FALSE);
+    gtk_popover_set_position (GTK_POPOVER (pop), GTK_POS_BOTTOM);
+    gtk_widget_set_halign (pop, GTK_ALIGN_START);
+    gtk_widget_set_parent (pop, button);
+    GtkGesture *right = gtk_gesture_click_new ();
+    gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (right), GDK_BUTTON_SECONDARY);
+    g_signal_connect (right, "pressed", G_CALLBACK (on_os_secondary), pop);
+    gtk_widget_add_controller (button, GTK_EVENT_CONTROLLER (right));
+
+    os_btn = button;
 
     g_object_unref (apps);
     g_object_unref (session);
@@ -177,6 +259,7 @@ activate (GtkApplication *app, gpointer data)
 
     GtkWidget *box = gtk_center_box_new ();
     gtk_widget_add_css_class (box, "korin-bar-box");
+    bar_box = box;
 
     GtkWidget *left = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
     gtk_box_append (GTK_BOX (left), os_button (app));
@@ -187,6 +270,7 @@ activate (GtkApplication *app, gpointer data)
     gtk_widget_set_margin_start (bar->app_name, 6);
     gtk_box_append (GTK_BOX (left), bar->app_name);
     gtk_center_box_set_start_widget (GTK_CENTER_BOX (box), left);
+    watch_overview ();
 
     GtkWidget *right = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_set_margin_end (right, 6);

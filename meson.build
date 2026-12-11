@@ -10,6 +10,7 @@ gtk_wayland = dependency('gtk4-wayland')
 layer_shell = dependency('gtk4-layer-shell-0')
 wayland_client = dependency('wayland-client')
 gio_unix = dependency('gio-unix-2.0')
+json_glib = dependency('json-glib-1.0')
 m = meson.get_compiler('c').find_library('m')
 
 korin_datadir = get_option('prefix') / get_option('datadir') / 'korin'
@@ -21,6 +22,7 @@ common = static_library('korin-common', 'src/common/korin-theme.c', 'src/common/
 
 subdir('src/korin-bar')
 subdir('src/korin-wallpaper')
+subdir('src/korin-overview')
 
 install_subdir('data/themes', install_dir : korin_datadir)
 

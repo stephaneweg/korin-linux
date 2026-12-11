@@ -14,6 +14,25 @@ window.korin-bar {
     font-family: "DejaVu Sans";
     font-size: 13px;
     color: @korin_text1;
+    transition: background-color 280ms ease-out, color 280ms ease-out, border-color 280ms ease-out;
+}
+
+/* Vue d'ensemble ouverte : la barre passe au foncé, comme dans Korin OS (même durée que
+ * l'animation de la vue). */
+.korin-bar-box.overview-open {
+    background-color: rgba(32, 33, 35, 0.92);
+    border-bottom-color: alpha(white, 0.08);
+    color: #F2F3F5;
+}
+
+.korin-bar-box.overview-open button,
+.korin-bar-box.overview-open label {
+    color: #F2F3F5;
+}
+
+.korin-bar-box.overview-open button:hover,
+.korin-bar-box.overview-open button.overview-open {
+    background-color: alpha(white, 0.14);
 }
 
 /* Les entrées de la barre : bouton de l'OS, nom de l'app, zone d'état. */
@@ -32,7 +51,8 @@ window.korin-bar {
     background-color: @korin_sunken;
 }
 
-.korin-bar-box button:checked {
+.korin-bar-box button:checked,
+.korin-bar-box button.overview-open {
     background-color: @korin_menu_open;
 }
 
@@ -158,4 +178,166 @@ popover.korin-menu modelbutton:hover {
 
 .setup-buttons {
     margin-top: 12px;
+}
+
+/* ---- Vue d'ensemble (korin-overview) : la teinte du dash, quel que soit le thème
+ * (Korin OS, DESIGN-ELEGANT § 6.0 et § 19 : ≈ #3B3D3F, textes clairs) ---- */
+window.korin-overlay {
+    background: none;
+}
+
+window.korin-apps {
+    background-color: rgba(32, 33, 35, 0.88);
+}
+
+.korin-dash {
+    background-color: rgba(59, 61, 63, 0.94);
+    border-radius: 22px;
+    padding: 6px 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.korin-dash button {
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 14px;
+    padding: 6px 6px 2px 6px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.korin-dash button:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.korin-dash-dot {
+    min-width: 5px;
+    min-height: 5px;
+    border-radius: 3px;
+    background-color: #E8EAED;
+}
+
+.korin-dash-apps image {
+    color: #E8EAED;
+}
+
+.korin-dash-sep {
+    background-color: rgba(255, 255, 255, 0.18);
+    min-width: 1px;
+    margin: 10px 4px;
+}
+
+.korin-desks {
+    padding: 4px;
+}
+
+button.korin-pill {
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: #E8EAED;
+    border-radius: 999px;
+    padding: 4px 14px;
+    min-height: 0;
+}
+
+.korin-desks button.korin-pill {
+    background-color: rgba(59, 61, 63, 0.94);
+}
+
+button.korin-pill:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+button.korin-pill:checked {
+    background-color: rgba(255, 255, 255, 0.22);
+    font-weight: bold;
+}
+
+.korin-desks button.korin-pill.current {
+    background-color: #F2F3F5;
+    color: #202123;
+    font-weight: bold;
+}
+
+entry.korin-search {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #F2F3F5;
+    border: none;
+    border-radius: 999px;
+    min-height: 36px;
+    padding: 0 14px;
+}
+
+entry.korin-search image {
+    color: #C8CBD0;
+}
+
+button.korin-grid-app {
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 16px;
+    color: #F2F3F5;
+}
+
+button.korin-grid-app:hover,
+button.korin-grid-app:focus-visible {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+button.korin-grid-arrow {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: #F2F3F5;
+    border: none;
+    border-radius: 22px;
+    min-width: 44px;
+    min-height: 44px;
+}
+
+button.korin-grid-dot {
+    background-color: rgba(255, 255, 255, 0.28);
+    border: none;
+    box-shadow: none;
+    border-radius: 5px;
+    min-width: 10px;
+    min-height: 10px;
+    padding: 0;
+}
+
+button.korin-grid-dot.current {
+    background-color: #F2F3F5;
+}
+
+.korin-grid-empty {
+    color: #C8CBD0;
+}
+
+window.korin-veil {
+    background-color: rgba(32, 33, 35, 0.78);
+}
+
+/* le menu d'une app (clic droit dans le dash ou la grille) */
+popover.korin-app-menu > contents {
+    background-color: rgba(59, 61, 63, 0.97);
+    border-radius: 12px;
+    padding: 6px;
+}
+
+.korin-menu-title {
+    color: #C8CBD0;
+    font-size: 12px;
+    padding: 4px 10px 6px 10px;
+}
+
+button.korin-menu-item {
+    color: #F2F3F5;
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-height: 0;
+}
+
+button.korin-menu-item:hover {
+    background-color: rgba(255, 255, 255, 0.12);
 }

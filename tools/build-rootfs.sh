@@ -21,7 +21,7 @@ PKGS=(
     # Son
     pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils
     # Graphique : Wayland, Wayfire, GTK4, Mesa (V3D)
-    wayfire xwayland mesa-vulkan-drivers libgl1-mesa-dri libgtk-4-1 libgtk4-layer-shell0
+    wayfire xwayland mesa-vulkan-drivers libgl1-mesa-dri libgtk-4-1 libgtk4-layer-shell0 libjson-glib-1.0-0
     plymouth greetd fonts-dejavu-core adwaita-icon-theme xdg-user-dirs xdg-desktop-portal-wlr
     # Premières applications
     gnome-console
