@@ -117,6 +117,16 @@ Paquets `korin-*` (shell, thème, Réglages, noyau) signés, publiés dans un d�
 1. **Image amorçable + session** : noyau réduit, système Debian, Wayfire, `korin-bar`, thème Korin, assistant de
    premier démarrage, image SD.
 2. Vue d'ensemble (plugin Wayfire, dash, lanceur).
+   - *Phase 1, faite (11/12/2026)* : `korin-overview` (GTK4, layer-shell, IPC de Wayfire) ; l'exposé des
+     fenêtres par le greffon `scale` de Wayfire, un voile, une rangée de pilules des bureaux, le dash (épinglées
+     et ouvertes, menu contextuel), la grille des applications ; la barre passe au foncé pendant la vue (action
+     « open » d'org.korin.Overview sur le bus) ; Ctrl+Alt+Gauche / Droite changent de bureau (`vswitch`, 260 ms).
+     Les boutons de la vue agissent à l'appui ; le dash n'est refait que si son contenu change (des boutons
+     refaits pendant la vue restaient sans taille sous Wayfire 0.9 et ne recevaient plus les clics).
+   - *Phase 2, à faire* : un greffon C++ pour Wayfire 0.9 (celui de Trixie) qui fait le carrousel des bureaux
+     de Korin OS (miniatures vivantes, exposé dans chaque bureau, ouverture animée de 280 ms où le bureau courant
+     se réduit à sa place pendant que les voisins entrent par les côtés), à la place de `scale` et des pilules ;
+     le dash et la grille restent en GTK. Trixie n'a rien qui montre les bureaux ainsi (`expo` : une grille).
 3. Menus globaux dans la barre, zone de notification.
 4. Réglages Korin.
 5. Chromium + Widevine, webapps.

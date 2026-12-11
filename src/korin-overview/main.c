@@ -348,6 +348,22 @@ app_for_view (const char *app_id)
  * le bouton ne cliquera pas une seconde fois au relâché. */
 typedef void (*PressFunc) (GtkButton *b, gpointer data);
 
+typedef struct {
+    PressFunc f;
+    GtkWidget *b;
+    gpointer data;
+} Deferred;
+
+static gboolean
+run_deferred (gpointer p)
+{
+    Deferred *d = p;
+    d->f (GTK_BUTTON (d->b), d->data);
+    g_object_unref (d->b);
+    g_free (d);
+    return G_SOURCE_REMOVE;
+}
+
 static void
 on_press (GtkGestureClick *g, int n, double x, double y, gpointer data)
 {
@@ -360,7 +376,13 @@ on_press (GtkGestureClick *g, int n, double x, double y, gpointer data)
     GtkWidget *b = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (g));
     /* (le « clicked » qui suit ce même appui, quand le relâché arrive, est ignoré) */
     g_object_set_data (G_OBJECT (b), "pressed-at", GINT_TO_POINTER ((int) (g_get_monotonic_time () / 1000)));
-    f (GTK_BUTTON (b), data);
+    /* (l'action attend le relâché : ouvrir une autre surface pendant l'appui le ferait
+     * arriver ailleurs, et GTK croirait le bouton toujours enfoncé sur le dash) */
+    Deferred *d = g_new (Deferred, 1);
+    d->f = f;
+    d->b = g_object_ref (b);
+    d->data = data;
+    g_timeout_add (120, run_deferred, d);
 }
 
 static void
@@ -600,12 +622,28 @@ add_app_menu (GtkWidget *button, GAppInfo *info, int view)
 static void
 refresh_dash (void)
 {
+    static char *last_sig;
+    g_autoptr (GPtrArray) views = list_views ();
+    g_auto (GStrv) pinned = pinned_apps ();
+
+    /* Reconstruit seulement si le contenu change : des boutons refaits pendant la vue
+     * peuvent rester sans taille (pas de nouvelle image de la surface) et ne plus
+     * recevoir les clics. */
+    g_autoptr (GString) sig = g_string_new (NULL);
+    for (guint i = 0; pinned[i]; i++)
+        g_string_append_printf (sig, "%s;", pinned[i]);
+    for (guint i = 0; i < views->len; i++) {
+        View *v = g_ptr_array_index (views, i);
+        g_string_append_printf (sig, "|%s#%d#%d", v->app_id ? v->app_id : "", v->id, v->focused);
+    }
+    if (last_sig && !strcmp (last_sig, sig->str) && gtk_widget_get_first_child (O.dash_box))
+        return;
+    g_free (last_sig);
+    last_sig = g_strdup (sig->str);
+
     GtkWidget *c;
     while ((c = gtk_widget_get_first_child (O.dash_box)))
         gtk_box_remove (GTK_BOX (O.dash_box), c);
-
-    g_autoptr (GPtrArray) views = list_views ();
-    g_auto (GStrv) pinned = pinned_apps ();
     g_autoptr (GHashTable) shown = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
 
     /* les épinglées, puis les apps ouvertes qui ne le sont pas */
@@ -973,10 +1011,12 @@ show_grid (gboolean show)
         /* (scale s'arrête sous la grille, opaque : sous Wayfire 0.9, il garderait le
          * pointeur et le dash ne recevrait plus les clics) */
         set_scale (FALSE);
+        gtk_widget_add_css_class (O.veil, "deep");
         gtk_window_present (GTK_WINDOW (O.grid_win));
         gtk_widget_grab_focus (O.search);
     } else {
         gtk_widget_set_visible (O.grid_win, FALSE);
+        gtk_widget_remove_css_class (O.veil, "deep");
         if (O.open) {
             gtk_window_present (GTK_WINDOW (O.desks));
             set_scale (TRUE);
@@ -1040,7 +1080,7 @@ layer_window (const char *ns, gboolean keyboard)
     gtk_layer_init_for_window (GTK_WINDOW (w));
     gtk_layer_set_namespace (GTK_WINDOW (w), ns);
     gtk_layer_set_layer (GTK_WINDOW (w), GTK_LAYER_SHELL_LAYER_OVERLAY);
-    gtk_layer_set_keyboard_mode (GTK_WINDOW (w), keyboard ? GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE
+    gtk_layer_set_keyboard_mode (GTK_WINDOW (w), keyboard ? GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND
                                                           : GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
     return w;
 }

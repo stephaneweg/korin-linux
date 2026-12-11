@@ -186,8 +186,9 @@ window.korin-overlay {
     background: none;
 }
 
+/* (le fond de la grille est porté par le voile, foncé d'un bord à l'autre de l'écran) */
 window.korin-apps {
-    background-color: rgba(32, 33, 35, 0.88);
+    background-color: transparent;
 }
 
 .korin-dash {
@@ -316,6 +317,11 @@ button.korin-grid-dot.current {
 
 window.korin-veil {
     background-color: rgba(32, 33, 35, 0.78);
+    transition: background-color 280ms ease-out;
+}
+
+window.korin-veil.deep {
+    background-color: rgba(32, 33, 35, 0.97);
 }
 
 /* le menu d'une app (clic droit dans le dash ou la grille) */
