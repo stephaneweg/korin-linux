@@ -28,7 +28,7 @@ foreach a, deps : applets
   shared_module(a, 'applets' / a + '.c',
     name_prefix : '',
     include_directories : common_inc,
-    link_with : [common, korin_audio, korin_wifi],
+    link_with : [common, korin_audio, korin_wifi, korin_gamepad],
     dependencies : [gtk] + deps,
     install : true,
     install_dir : get_option('prefix') / 'lib' / 'korin' / 'applets')

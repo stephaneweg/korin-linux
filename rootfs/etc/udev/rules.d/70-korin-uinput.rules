@@ -1,0 +1,3 @@
+# La manette clavier (korin-padkeys) crée une manette virtuelle : l'utilisateur assis devant la machine
+# peut ouvrir /dev/uinput (comme le fait le paquet steam-devices).
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

@@ -24,6 +24,14 @@ common = static_library('korin-common', 'src/common/korin-theme.c', 'src/common/
 libnm = dependency('libnm')
 korin_audio = static_library('korin-audio', 'src/common/korin-audio.c', dependencies : [gio_unix, json_glib, m])
 korin_wifi = static_library('korin-wifi', 'src/common/korin-wifi.c', dependencies : [libnm])
+# les manettes (Réglages › Manette ; les émulateurs portés : libkorin-gamepad.so, korin/korin-gamepad.h)
+korin_gamepad = static_library('korin-gamepad-static', 'src/common/korin-gamepad.c', dependencies : [gio_unix],
+  include_directories : common_inc)
+korin_gamepad_so = shared_library('korin-gamepad', 'src/common/korin-gamepad.c', dependencies : [gio_unix],
+  include_directories : common_inc, version : '1.0.0', install : true)
+install_headers('src/common/korin-gamepad.h', 'src/common/korin-padkeys.h', subdir : 'korin')
+import('pkgconfig').generate(korin_gamepad_so, name : 'korin-gamepad', subdirs : 'korin', requires : ['gio-2.0'],
+  description : 'Les manettes de Korin Linux, comme les voient les apps de Korin OS (PAD_*)')
 
 subdir('src/korin-bar')
 subdir('src/korin-wallpaper')
@@ -35,6 +43,7 @@ install_subdir('data/themes', install_dir : korin_datadir)
 subdir('src/korin-setup')
 subdir('src/korin-software')
 subdir('src/korin-settings')
+subdir('src/korin-padkeys')
 install_subdir('data/setup', install_dir : korin_datadir)
 
 # Les icônes de Korin OS (srcs/tools/icons/rendered, format ARIC) : korin-<nom>.png dans hicolor
