@@ -29,7 +29,12 @@ korin_gamepad = static_library('korin-gamepad-static', 'src/common/korin-gamepad
   include_directories : common_inc)
 korin_gamepad_so = shared_library('korin-gamepad', 'src/common/korin-gamepad.c', dependencies : [gio_unix],
   include_directories : common_inc, version : '1.1.0', install : true)
-install_headers('src/common/korin-gamepad.h', 'src/common/korin-padkeys.h', subdir : 'korin')
+# le thème (les apps de Korin OS portées : leurs fenêtres comme celles du bureau ; libkorin-theme.so, korin/korin-theme.h)
+korin_theme_so = shared_library('korin-theme', 'src/common/korin-theme.c', dependencies : [gtk],
+  include_directories : common_inc, version : '1.0.0', install : true)
+import('pkgconfig').generate(korin_theme_so, name : 'korin-theme', subdirs : 'korin', requires : ['gtk4'],
+  description : 'Le thème de Korin Linux (feuilles CSS, accent), pour les apps de Korin OS portées')
+install_headers('src/common/korin-gamepad.h', 'src/common/korin-padkeys.h', 'src/common/korin-theme.h', subdir : 'korin')
 import('pkgconfig').generate(korin_gamepad_so, name : 'korin-gamepad', subdirs : 'korin', requires : ['gio-2.0'],
   description : 'Les manettes de Korin Linux, comme les voient les apps de Korin OS (PAD_*)')
 

@@ -7,6 +7,8 @@
 
 #include <gtk/gtk.h>
 
+G_BEGIN_DECLS
+
 typedef struct {
     const char *id;          /* « givre », « onyx-noir » : nom du fichier CSS */
     const char *label;       /* « Givre », « Onyx Noir » */
@@ -53,3 +55,5 @@ gboolean korin_theme_save_touch (gboolean touch, GError **error);
  * et appelle la fonction de korin_theme_on_change s'il y en a une. */
 void korin_theme_apply_css (const KorinTheme *theme);
 void korin_theme_on_change (void (*changed) (gpointer data), gpointer data);
+
+G_END_DECLS

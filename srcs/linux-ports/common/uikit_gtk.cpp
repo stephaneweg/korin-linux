@@ -36,6 +36,9 @@
 #include <unordered_map>
 #include <vector>
 #include <uikit.h>
+#ifdef KPORT_KORIN_THEME
+#include <korin-theme.h>
+#endif
 #ifdef GDK_WINDOWING_WAYLAND
 #define KPORT_WAYLAND 1
 #include <gdk/wayland/gdkwayland.h>
@@ -260,6 +263,12 @@ void pick_theme ()
 {
 	const char *t = getenv ("KORIN_THEME");
 	bool dark = false;
+#ifdef KPORT_KORIN_THEME
+	// (Korin Linux : le theme et l'accent choisis dans Reglages > Theme, ceux du bureau)
+	const KorinTheme *kt = (t && *t) ? 0 : korin_theme_current ();
+	if (kt) dark = kt->dark;
+	else
+#endif
 	if (t && *t) dark = !strncasecmp (t, "noir", 4) || !strncasecmp (t, "dark", 4) || !strncasecmp (t, "onyx", 4);
 	else
 	{
@@ -283,6 +292,9 @@ void pick_theme ()
 	g_tok[TJ_ACCENT_INK / 4] = 0x00FFFFFF;
 	g_tok[TJ_HOVER / 4] = dark ? 0x00262A31 : 0x00ECEEF2;
 	g_tok[TJ_AXIS_X / 4] = 0x00E0524D; g_tok[TJ_AXIS_Y / 4] = 0x003FB950; g_tok[TJ_AXIS_Z / 4] = 0x002F72DC;
+#ifdef KPORT_KORIN_THEME
+	if (kt) g_tok[TJ_ACCENT / 4] = korin_theme_accent (kt, korin_accent_current ()) & 0xFFFFFF;
+#endif
 	// (les widgets de GTK suivent : le schema de couleurs du systeme, ou celui demande par KORIN_THEME)
 	if (t && *t)
 	{
@@ -1017,6 +1029,9 @@ void mouse_ev (KSurf *s, int kind, double x, double y, int held, int mods, int c
 int *held_of (KSurf *s) { return s->view ? &s->view->held : &s->win->held; }
 bool *ignored_of (KSurf *s) { return s->view ? &s->view->dragIgnored : &s->win->dragIgnored; }
 
+// le dernier appui dans le contenu (ui_window_drag : la fenetre suit la souris depuis lui)
+struct { GtkWidget *w = 0; GdkDevice *dev = 0; guint btn = 0; double x = 0, y = 0; guint32 t = 0; } g_press;
+
 void on_drag_begin (GtkGestureDrag *g, double x, double y, gpointer data)
 {
 	KSurf *s = (KSurf *) data;
@@ -1026,6 +1041,8 @@ void on_drag_begin (GtkGestureDrag *g, double x, double y, gpointer data)
 	*ignored_of (s) = false;
 	gtk_gesture_set_state (GTK_GESTURE (g), GTK_EVENT_SEQUENCE_CLAIMED);
 	guint b = gtk_gesture_single_get_current_button (GTK_GESTURE_SINGLE (g));
+	g_press.w = w; g_press.dev = gtk_gesture_get_device (GTK_GESTURE (g)); g_press.btn = b; g_press.x = x; g_press.y = y;
+	g_press.t = gtk_event_controller_get_current_event_time (GTK_EVENT_CONTROLLER (g));
 	int mods = mods_of (gtk_event_controller_get_current_event_state (GTK_EVENT_CONTROLLER (g)));
 	int *held = held_of (s);
 	*held |= btn_bit (b);
@@ -1967,6 +1984,16 @@ extern "C" {
 
 int uikit_kit_open (void) { return 1; }
 
+#ifdef KPORT_KORIN_THEME
+// le theme a change (Reglages > Theme) : les jetons, puis tout se redessine
+void theme_changed (gpointer)
+{
+	pick_theme ();
+	for (auto &p : g_wins)
+		gtk_widget_queue_draw (p.second->gw);
+}
+#endif
+
 long ui_init (long v)
 {
 	g_vars = (struct ui_vars *) v;
@@ -1982,6 +2009,14 @@ long ui_init (long v)
 		GtkCssProvider *css = gtk_css_provider_new ();
 		gtk_css_provider_load_from_string (css, CSS);
 		gtk_style_context_add_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+#ifdef KPORT_KORIN_THEME
+		// (Korin Linux : les feuilles du bureau, fenetres comprises, et leur suivi quand le theme change)
+		if (!getenv ("KORIN_THEME") || !*getenv ("KORIN_THEME"))
+		{
+			korin_theme_apply_css (korin_theme_current ());
+			korin_theme_on_change (theme_changed, 0);
+		}
+#endif
 		text_init ();
 		for (int i = 0; i < 10; i++) font_block (g_fonts[i], i);
 		// les mots de l'app dans la langue de l'utilisateur (Koton : ses sources sont en anglais)
@@ -2069,6 +2104,23 @@ long ui_window_close (long id)
 	return 0;
 }
 long ui_title (long t) { Win *w = cur (); if (w && t) { w->title = (const char *) t; gtk_window_set_title (GTK_WINDOW (w->gw), w->title.c_str ()); } return 0; }
+// ui_window_drag : bouton tenu depuis un appui dans le contenu -> la fenetre suit la souris (le compositeur la deplace)
+long ui_window_drag ()
+{
+	Win *w = cur ();
+	if (!w || !g_press.w || !g_press.dev || !w->held || gtk_widget_get_root (g_press.w) != GTK_ROOT (w->gw)) return 0;
+	GtkNative *n = gtk_widget_get_native (g_press.w);
+	GdkSurface *sf = n ? gtk_native_get_surface (n) : 0;
+	if (!sf || !GDK_IS_TOPLEVEL (sf)) return 0;
+	graphene_point_t a = GRAPHENE_POINT_INIT ((float) g_press.x, (float) g_press.y), b;
+	if (!gtk_widget_compute_point (g_press.w, GTK_WIDGET (n), &a, &b)) return 0;
+	double nx, ny;
+	gtk_native_get_surface_transform (n, &nx, &ny);
+	gdk_toplevel_begin_move (GDK_TOPLEVEL (sf), g_press.dev, (int) g_press.btn, b.x + nx, b.y + ny, g_press.t);
+	w->held = 0;
+	return 1;
+}
+
 long ui_min_size (long w, long h)
 {
 	Win *n = cur ();

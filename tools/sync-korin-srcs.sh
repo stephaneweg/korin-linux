@@ -17,7 +17,7 @@ S=$here/srcs
 # Les chemins à reprendre, relatifs à la racine de Korin OS.
 paths=(
     # la couche commune : UIKit sur GTK 4, AudioKit sur FluidSynth, chemins de Korin
-    linux-ports/Makefile linux-ports/common linux-ports/arabesque linux-ports/koton
+    linux-ports/Makefile linux-ports/common linux-ports/arabesque linux-ports/koton linux-ports/gamelib
     linux-ports/packaging/make-rpms.py
     # les interfaces des kits (tools/kits/abi2c.py en fait les en-têtes C)
     tools/kits/abi2c.py
@@ -32,6 +32,8 @@ paths=(
     # les émulateurs (NES, Game Boy, SNES, GBA) : leur cœur C++ et main.cpp, sur EmuKit (src/kits/emukit/emukit.c,
     # compilé dans libkorin-emukit.so par linux-ports : make emus)
     src/kits/emukit src/inc/pad.inc src/apps/nesemu src/apps/gbemu src/apps/snesemu src/apps/gbaemu
+    # Game Library (le lanceur des émulateurs) : son main.cpp, sur UIKit des ports
+    src/apps/gamelib src/inc/gamepad.h
     # Claude Code : le frontal egui (egui-korin : dépendance par chemin, même hors de Korin)
     src/apps/claudecode src/lib/egui-korin tools/claudecode/icon.py
     # les icônes de Korin (format ARIC)

@@ -1,12 +1,8 @@
 //
 // emukit_kport.cpp -- ce dont EmuKit (src/kits/emukit/emukit.c, compile avec -DKPORT_EMUKIT) a besoin sous Linux, en
 // plus de UIKit et AudioKit des ports : les appels systeme de Korin (horloge, sommeil, memoire, fils), les fonctions
-// d'AppKit (fichiers par les chemins de Korin, chaines), l'entree du kit (emukit_kit_open), et les manettes.
-//
-// Les manettes : comme sous Korin OS, des evenements WEV_PAD a la fenetre qui a le clavier (manette 0 : le clavier,
-// 1 a 3 : les autres). Sous Korin Linux (KPORT_KORIN_GAMEPAD), libkorin-gamepad les lit avec les reglages de
-// Reglages > Manette (le clavier est la manette virtuelle de korin-padkeys) ; ailleurs (Fedora), le clavier seul, avec
-// les touches de depart de Korin (fleches, A B X Y L R, Retour arriere = Select, Entree = Start).
+// d'AppKit (fichiers par les chemins de Korin, chaines), l'entree du kit (emukit_kit_open), qui met en route les
+// manettes (kport_pads.cpp).
 //
 // Tout se passe sur le fil de la fenetre (la boucle de GLib que fait tourner ui_event), sauf l'horloge et les fils.
 //
@@ -27,18 +23,13 @@
 #include <glib.h>
 
 #include "korin_port.h"
-#ifdef KPORT_KORIN_GAMEPAD
-#include <korin-gamepad.h>
-#endif
 
 extern "C" {
 // uikit_gtk.cpp
 extern __thread long uikit__ret[4];
 long ui_surface_pixels (long s);
 long ui_tr (long s);
-void kport_post_pad (long win, int pad, unsigned buttons, long axes);
-extern void (*kport_focus_hook) (long win, int on);
-extern void (*kport_key_hook) (int hid, int press);
+void kport_pads_start (void);		// kport_pads.cpp
 }
 
 // ---- les appels systeme de Korin (emukit_kport.h) ----------------------------------------------------------------
@@ -168,59 +159,6 @@ extern "C" long fmt_dec (long v, long buf)
 static const char *lang_tr (const char *s) { return (const char *) ui_tr ((long) s); }
 extern "C" void *__armpi_appkit (unsigned rank) { return rank == 42 ? (void *) lang_tr : 0; }
 
-// ---- les manettes -------------------------------------------------------------------------------------------------
-
-static long s_win;			// la fenetre qui a le clavier (0 : aucune des notres)
-static unsigned s_btn[4];
-static long s_axes[4];
-
-static int s_trace = -1;		// KORIN_EMU_TRACE=1 : chaque etat de manette, sur la sortie d'erreur
-
-static void post (int pad)
-{
-	if (s_trace < 0) s_trace = getenv ("KORIN_EMU_TRACE") != 0;
-	if (s_trace) fprintf (stderr, "emukit : manette %d %05x%s\n", pad, s_btn[pad], s_win ? "" : " (pas au clavier : gardee)");
-	if (s_win) kport_post_pad (s_win, pad, s_btn[pad], s_axes[pad]);
-}
-
-// une fenetre de l'emulateur prend ou perd le clavier : ce qui est tenu lui revient (Elegant fait de meme)
-static void on_focus (long win, int on)
-{
-	if (on) s_win = win;
-	else if (s_win == win) s_win = 0;
-	if (on)
-		for (int i = 0; i < 4; i++)
-			if (s_btn[i] || s_axes[i]) post (i);
-}
-
-#ifdef KPORT_KORIN_GAMEPAD
-static void on_pads (int pad, guint32 buttons, gpointer)
-{
-	if (pad < 0 || pad >= 4) return;
-	gint16 ax[4];
-	korin_pads_axes (pad, ax);
-	s_btn[pad] = buttons;
-	memcpy (&s_axes[pad], ax, 8);
-	post (pad);
-}
-#else
-// le clavier en manette 0 : codes HID des touches de depart de Korin (/etc/gamepad.ini [keyboard])
-static void on_key (int hid, int press)
-{
-	static const struct { int hid; unsigned bit; } K[] = {
-		{ 0x52, 1u << 0 }, { 0x51, 1u << 1 }, { 0x50, 1u << 2 }, { 0x4F, 1u << 3 },		// fleches
-		{ 0x04, 1u << 4 }, { 0x05, 1u << 5 }, { 0x1B, 1u << 6 }, { 0x1C, 1u << 7 },		// a b x y
-		{ 0x0F, 1u << 8 }, { 0x15, 1u << 9 }, { 0x2A, 1u << 12 }, { 0x28, 1u << 13 },	// l r Retour arriere Entree
-	};
-	for (auto &k : K)
-		if (k.hid == hid)
-		{
-			unsigned b = press ? s_btn[0] | k.bit : s_btn[0] & ~k.bit;
-			if (b != s_btn[0]) { s_btn[0] = b; post (0); }
-		}
-}
-#endif
-
 // ---- l'entree du kit ----------------------------------------------------------------------------------------------
 
 extern "C" int emukit_kit_open (void)
@@ -232,11 +170,6 @@ extern "C" int emukit_kit_open (void)
 	kport_setup (name ? name + 1 : "emu", exe);
 	// (le nom du programme : l'app-id Wayland, que la barre de Korin Linux relie a l'entree .desktop et a ses menus)
 	g_set_prgname (kport_app ());
-	kport_focus_hook = on_focus;
-#ifdef KPORT_KORIN_GAMEPAD
-	korin_pads_start (on_pads, 0);
-#else
-	kport_key_hook = on_key;
-#endif
+	kport_pads_start ();
 	return 1;
 }

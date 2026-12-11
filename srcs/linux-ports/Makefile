@@ -16,7 +16,13 @@ SRC   := $(ROOT)/src
 B     := build
 GEN   := $(B)/gen
 PKGS  := gtk4 fluidsynth gdk-pixbuf-2.0 wayland-client
-PKGCF := $(shell pkg-config --cflags $(PKGS))
+# (Korin Linux : libkorin-theme, les fenetres des apps au theme du bureau ; ailleurs, le style de GTK)
+KTH   := $(shell pkg-config --exists korin-theme && echo 1)
+ifeq ($(KTH),1)
+PKGS  += korin-theme
+KTHCF := -DKPORT_KORIN_THEME
+endif
+PKGCF := $(shell pkg-config --cflags $(PKGS)) $(KTHCF)
 PKGLB := $(shell pkg-config --libs $(PKGS))
 
 CXX      ?= g++
@@ -236,7 +242,7 @@ bin/forge: $(FG_OBJ) $(UI_OBJ) $(B)/common/korin_paths.o $(B)/common/korin_threa
 # bin/libkorin-emukit.so, le vrai kit (src/kits/emukit/emukit.c, -DKPORT_EMUKIT) sur UIKit et AudioKit des ports
 # (common/emukit_kport.cpp : appels systeme, AppKit, manettes). Les manettes par libkorin-gamepad si elle est la (Korin
 # Linux : les reglages de Reglages > Manette, le clavier en manette 0 par korin-padkeys), sinon le clavier seul.
-#   make emus   -> bin/libkorin-emukit.so, bin/nesemu, bin/gbemu, bin/snesemu, bin/gbaemu
+#   make emus   -> bin/libkorin-emukit.so, bin/nesemu, bin/gbemu, bin/snesemu, bin/gbaemu, bin/gamelib
 EK      := $(SRC)/kits/emukit
 EMUS    := nesemu gbemu snesemu gbaemu
 KGP     := $(shell pkg-config --exists korin-gamepad && echo 1)
@@ -246,12 +252,12 @@ KGPLB   := $(shell pkg-config --libs korin-gamepad)
 # (les emulateurs, lies a libkorin-emukit, trouvent ainsi libkorin-gamepad hors des dossiers habituels)
 KGPRL   := -Wl,-rpath-link,$(shell pkg-config --variable=libdir korin-gamepad)
 endif
-EK_PIC  := $(patsubst %,$(B)/pic/common/%.o,uikit_gtk audiokit_fluid korin_paths korin_thread korin_sys emukit_kport $(WL_PROTO)) \
+EK_PIC  := $(patsubst %,$(B)/pic/common/%.o,uikit_gtk audiokit_fluid korin_paths korin_thread korin_sys emukit_kport kport_pads $(WL_PROTO)) \
 	$(B)/pic/emukit.o
 # (les coeurs : comme tools/emu/build.sh, -O3 sans erreurs de calcul a guetter)
 EMU_F   := $(COMMON) $(APPF) -O3 -fno-math-errno -fno-trapping-math -I$(EK)/include
 
-emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS))
+emus: bin/libkorin-emukit.so $(addprefix bin/,$(EMUS)) bin/gamelib
 
 $(GEN)/emukit_abi.h: $(EK)/emukit.abi $(ROOT)/tools/kits/abi2c.py
 	@mkdir -p $(GEN)
@@ -285,6 +291,24 @@ bin/$(1): $(patsubst $(SRC)/apps/$(1)/%.cpp,$(B)/$(1)/%.o,$(wildcard $(SRC)/apps
 	strip $$@
 endef
 $(foreach e,$(EMUS),$(eval $(call EMU_RULES,$(e))))
+
+# ---- Game Library (src/apps/gamelib) : le lanceur des emulateurs, UIKit sans le son, les manettes (kport_pads.cpp) ;
+# /apps/<emu>.app/main -> bin/<emu> (korin_paths.cpp), lance par f_spawn (gamelib/linux_main.cpp)
+GL      := $(SRC)/apps/gamelib
+GL_OBJ  := $(B)/gamelib/main.o $(B)/gamelib/linux_main.o $(UI_OBJ) $(B)/common/korin_paths.o 	$(B)/common/korin_thread.o $(B)/common/korin_sys.o $(B)/common/kport_pads.o
+$(B)/common/kport_pads.o: common/kport_pads.cpp $(HDRS) $(B)/common/.kgp-$(or $(KGP),0)
+	@mkdir -p $(dir $@)
+	$(CXX) $(COMMON) $(SHIMF) $(KGPCF) -c $< -o $@
+$(B)/gamelib/main.o: $(GL)/main.cpp $(SRC)/inc/gamepad.h common/include/armpi/kit.h $(HDRS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(COMMON) $(APPF) -Dmain=kport_app_main -c $< -o $@
+$(B)/gamelib/linux_main.o: gamelib/linux_main.cpp common/include/armpi/kit.h $(HDRS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(COMMON) $(APPF) -c $< -o $@
+bin/gamelib: $(GL_OBJ)
+	@mkdir -p bin
+	$(CXX) $(OPT) -pthread $^ $(WRAP) $(LIBS) $(KGPLB) $(KGPRL) -o $@
+	strip $@
 
 clean:
 	rm -rf $(B)

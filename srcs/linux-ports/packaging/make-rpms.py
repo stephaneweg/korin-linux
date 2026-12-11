@@ -130,6 +130,16 @@ APPS = {
         'req': {'fluidsynth-libs': '*'},
         'categories': 'Game;Emulator;', 'exec': 'gbaemu %f',
     },
+    'gamelib': {
+        'summary': "Game Library : la bibliothèque de jeux de Korin OS (GTK 4), le lanceur des émulateurs",
+        'desc': "Les jeux de ~/Korin/roms et des dossiers ajoutés, par console, avec leur image ; un double-clic les lance avec "
+                "leur émulateur. Clavier et manettes comme sous Korin OS.",
+        'name': 'Game Library', 'mime': '',
+        'bins': ['linux-ports/bin/gamelib'],
+        'trees': ['skel/sd0/res/lang'],
+        'req': {'fluidsynth-libs': '*'},
+        'categories': 'Game;', 'exec': 'gamelib',
+    },
 }
 
 

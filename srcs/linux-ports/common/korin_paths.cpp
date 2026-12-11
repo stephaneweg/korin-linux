@@ -4,6 +4,7 @@
 //
 //   HOME:/...                    -> $KORIN_HOME/...  (par defaut ~/Korin)
 //   /apps/<app>.app/plugins      -> <bin>/<app>-plugins          (les greffons de Koton, construits avec lui)
+//   /apps/<autre>.app/main       -> <bin>/<autre>                (une autre app portee : les emulateurs de Game Library)
 //   /apps/<app>.app/...          -> <racine>/src/apps/<app>/data/...   (les fichiers livres avec l'app ; s'ils n'y
 //                                sont pas : <racine>/src/apps/<app>/..., Forge : lang/)
 //   /apps/fmtracker.app/ins      -> <racine>/src/apps/fmtracker/ins   (les instruments de l'export FM Song)
@@ -20,6 +21,7 @@
 //
 #define _GNU_SOURCE 1
 #include "korin_port.h"
+#include <glib.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -105,6 +107,9 @@ static void find_soundfont ()
 extern "C" void kport_setup (const char *app, const char *argv0)
 {
 	snprintf (s_app, sizeof s_app, "%s", app);
+	// (le nom du programme, s'il n'en a pas : l'app-id Wayland, que la barre de Korin Linux relie a l'entree .desktop et
+	// a ses menus)
+	if (!g_get_prgname ()) g_set_prgname (app);
 	char exe[PATH_MAX];
 	ssize_t n = readlink ("/proc/self/exe", exe, sizeof exe - 1);
 	if (n > 0) exe[n] = 0; else snprintf (exe, sizeof exe, "%s", argv0 ? argv0 : ".");
@@ -185,6 +190,16 @@ extern "C" const char *kport_path (const char *p, char *buf, size_t cap)
 	char pre[64];
 	snprintf (pre, sizeof pre, "/apps/%s.app/plugins", s_app);
 	if (starts (p, pre, &rest)) { snprintf (buf, cap, "%s/%s-plugins%s", s_bin, s_app, rest); return buf; }
+	// le programme d'une autre app de Korin portee, construite a cote (Game Library : /apps/nesemu.app/main -> <bin>/nesemu)
+	if (starts (p, "/apps", &rest) && *rest == '/')
+	{
+		const char *nm = rest + 1, *dot = strstr (nm, ".app/main");
+		if (dot && !dot[9] && dot > nm && !memchr (nm, '/', (size_t) (dot - nm)) && strncmp (nm, "jet.app", 7))
+		{
+			snprintf (buf, cap, "%s/%.*s", s_bin, (int) (dot - nm), nm);
+			return buf;
+		}
+	}
 	if (s_root[0])
 	{
 		if (starts (p, "/apps/fmtracker.app/ins", &rest)) { snprintf (buf, cap, "%s/src/apps/fmtracker/ins%s", s_root, rest); return buf; }

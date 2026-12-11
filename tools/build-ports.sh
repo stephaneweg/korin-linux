@@ -17,10 +17,11 @@ chroot "$DEVROOT" sh -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive ap
 mkdir -p "$DEVROOT/src/ports"
 rsync -a --delete --exclude /linux-ports/build --exclude /linux-ports/bin "$REPO/srcs/" "$DEVROOT/src/ports/"
 
-# libkorin-gamepad (build-apps.sh) : les émulateurs lisent les manettes par elle, avec les réglages de
-# Réglages › Manette (pkg-config korin-gamepad : sinon, le clavier seul)
+# libkorin-gamepad et libkorin-theme (build-apps.sh) : les émulateurs lisent les manettes par la première, avec
+# les réglages de Réglages › Manette (pkg-config korin-gamepad : sinon, le clavier seul) ; les apps portées prennent
+# le thème du bureau par la seconde (pkg-config korin-theme : sinon, le style de GTK)
 [ -d "$BUILD/apps-out/usr" ] || { echo "apps-out absent : lancez d'abord tools/build-apps.sh" >&2; exit 1; }
-(cd "$BUILD/apps-out" && find usr -name 'libkorin-gamepad*' -o -name 'korin-gamepad.pc' -o -path '*/include/korin/*' |
+(cd "$BUILD/apps-out" && find usr -name 'libkorin-gamepad*' -o -name 'korin-gamepad.pc' -o -name 'libkorin-theme*' -o -name 'korin-theme.pc' -o -path '*/include/korin/*' |
     tar -cf - -T -) | tar -xf - -C "$DEVROOT"
 
 jobs=$(nproc)
