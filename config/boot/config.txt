@@ -23,9 +23,13 @@ enable_uart=1
 #dtparam=spi=on
 #dtoverlay=hifiberry-dacplus
 
-# PocketTerm35 de Waveshare : l'écran tactile GT911, sur l'I2C 1 en 0x14,
-# interruption sur le GPIO 4, 640 x 480 (pilote goodix) : l'overlay de Waveshare
-# (files.waveshare.com/wiki/common/3.5HDMI_E_DTBO.zip). Sans PocketTerm, le pilote ne
-# trouve rien et s'arrête ; à commenter si un HAT utilise le GPIO 4.
+# PocketTerm35 de Waveshare, comme le dit son guide (docs.waveshare.com/PocketTerm35/
+# Software-Guide ; overlays de files.waveshare.com/wiki/common/3.5HDMI_E_DTBO.zip) :
+# l'écran tactile GT911 sur l'I2C 1, en 0x14 ou 0x5d (le 5b déclare les deux),
+# interruption sur le GPIO 4, 640 x 480 (pilote goodix) ; le port USB-C en hôte pour
+# le clavier (RP2040). Sans PocketTerm, le pilote ne trouve rien et s'arrête ; à
+# commenter si un HAT utilise le GPIO 4.
 dtparam=i2c_arm=on
 dtoverlay=waveshare-35dpi-4b
+dtoverlay=waveshare-35dpi-5b
+dtoverlay=dwc2,dr_mode=host
