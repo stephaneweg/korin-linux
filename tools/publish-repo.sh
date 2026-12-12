@@ -54,4 +54,7 @@ gpg --batch --yes --local-user "Korin Linux" --armor --detach-sign -o "$D/dists/
 # Le catalogue : la même liste que celle de l'image (data/setup/packages.ini).
 cp "$REPO/data/setup/packages.ini" "$D/catalog.ini"
 cp "$REPO/rootfs/usr/share/keyrings/korin-linux.asc" "$PKGREPO/korin-linux.asc"
+# La clé du dépôt de Raspberry Pi (paquet raspberrypi-archive-keyring 2025.1) : celle
+# des premières images, liée en SHA-1, est refusée par sqv depuis le 1/2/2026.
+cp "$REPO/rootfs/usr/share/keyrings/raspberrypi-archive.asc" "$PKGREPO/raspberrypi-archive.asc"
 echo "dépôt prêt dans $D ; à commiter et pousser dans $PKGREPO"
