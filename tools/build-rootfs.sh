@@ -41,6 +41,13 @@ INCLUDE="$(IFS=,; echo "${PKGS[*]}")"
 # Images de l'écran de démarrage (Plymouth), dessinées ici (python3-pil de l'hôte).
 python3 "$REPO/tools/make-plymouth-theme.py" "$BUILD/plymouth-korin"
 
+# Un essai laissé monté dans l'ancien système (/dev, /proc, /run/wslg…) : rm -rf passerait
+# à travers et viderait celui de l'hôte. On démonte, et on refuse s'il en reste.
+grep -o " $ROOTFS/[^ ]*" /proc/mounts | sort -r | while read -r m; do umount -R "$m" 2>/dev/null || umount -l "$m"; done
+if grep -q " $ROOTFS/" /proc/mounts; then
+    echo "des montages restent dans $ROOTFS : rien n'est effacé" >&2
+    exit 1
+fi
 rm -rf "$ROOTFS"
 mkdir -p "$ROOTFS"
 
