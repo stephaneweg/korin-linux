@@ -1,7 +1,8 @@
 /* Styles des pièces du bureau Korin (barre de menus…), communs à tous les thèmes.
  * Les couleurs viennent de la feuille du thème (@korin_*), jamais en dur ici. */
 
-window.korin-bar {
+window.korin-bar,
+window.korin-bar.background {
     background: transparent;
 }
 
@@ -223,12 +224,16 @@ popover.korin-menu modelbutton:hover {
 
 /* ---- Vue d'ensemble (korin-overview) : la teinte du dash, quel que soit le thème
  * (Korin OS, DESIGN-ELEGANT § 6.0 et § 19 : ≈ #3B3D3F, textes clairs) ---- */
-window.korin-overlay {
+/* (« .background » : plus précis que window.background de windows.css, quel que soit
+ * l'ordre dans lequel GTK range les feuilles de même priorité) */
+window.korin-overlay,
+window.korin-overlay.background {
     background: none;
 }
 
 /* (le fond de la grille est porté par le voile, foncé d'un bord à l'autre de l'écran) */
-window.korin-apps {
+window.korin-apps,
+window.korin-apps.background {
     background-color: transparent;
 }
 
@@ -366,12 +371,14 @@ button.korin-grid-dot.current {
     color: #C8CBD0;
 }
 
-window.korin-veil {
+window.korin-veil,
+window.korin-veil.background {
     background-color: rgba(32, 33, 35, 0.78);
     transition: background-color 280ms ease-out;
 }
 
-window.korin-veil.deep {
+window.korin-veil.deep,
+window.korin-veil.deep.background {
     background-color: rgba(32, 33, 35, 0.97);
 }
 
