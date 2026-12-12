@@ -61,9 +61,9 @@ static inline int uikit_open (struct ui_vars *v)
 }
 
 /* les fonctions qui rendent plusieurs valeurs (x0, x1, x2) : les relais generes n'en donnent qu'une */
-#if defined(__x86_64__)
-/* (le PC : le relais d'une telle fonction rend r0 et garde r0..r3 dans uikit__ret : tools/kits/abi2c.py
- * --arch x86_64) */
+#if defined(__x86_64__) || defined(UIKIT_RET_TLS)
+/* (le PC, et les ports Linux sur arm64 aussi : le relais d'une telle fonction rend r0 et garde r0..r3 dans
+ * uikit__ret : tools/kits/abi2c.py --arch x86_64 ; sans cela, x1 et x2 lus apres l'appel ne valaient rien) */
 static inline long uikit_call3 (long (*fn) (), long a, long b, long c, long d, long *r1, long *r2)
 {
 	long r0 = ((long (*) (long, long, long, long)) fn) (a, b, c, d);

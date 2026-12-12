@@ -408,6 +408,11 @@ static long img_paint (long v, long lw, long lh)
 	long pw, ph;
 	uint32_t *d = uikit_canvas_pixels (v, &pw, &ph);
 	if (!d) return 0;
+	// (au premier placement, la vue peut etre plus grande que son canevas, ou vide : sur le Pi, la copie par
+	// lignes debordait et le programme s'arretait au demarrage)
+	if (w > pw) w = (int) pw;
+	if (h > ph) h = (int) ph;
+	if (w <= 0 || h <= 0 || !g_img.px) return 0;
 	scale_image (w, h);
 	if (g_tab == T_TRACE)
 	{

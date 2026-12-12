@@ -124,8 +124,15 @@ typedef uint64_t u64;
 #define EM_TW 160 /* (--thumb) comme TW, TH de gamelib */
 #define EM_TH 120
 #define EM_TH_FRAMES 900
+#ifdef KPORT_EMUKIT /* Linux : le son prend des blocs de 23 ms (audiokit_fluid.cpp) ; plus de marge, sinon il grésille */
+#define EM_Q_LOW 0x3000 /* 70 ms */
+#define EM_Q_HIGH 0x4000
+#define EM_Q_MAX 0x6000
+#else
 #define EM_Q_LOW 0x2000 /* octets en attente dans le flux (s16 stéréo 44,1 kHz) : 46 ms */
 #define EM_Q_HIGH 0x3000
+#define EM_Q_MAX 16384
+#endif
 
 #define ID_OPEN 1
 #define ID_PAUSE 2
@@ -878,7 +885,7 @@ static void em_open_sound(void)
 		return;
 	em_stream = ak_open(D(EMD_RATE), 2, 16, 0);
 	if (em_stream >= 0)
-		ak_latency(em_stream, 16384); /* ~90 ms d'avance au plus */
+		ak_latency(em_stream, EM_Q_MAX); /* ~90 ms d'avance au plus (140 ms sous Linux) */
 }
 
 /* --thumb : EM_TH_FRAMES images sans les montrer, la dernière réduite à

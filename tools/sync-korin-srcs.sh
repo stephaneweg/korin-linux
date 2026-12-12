@@ -23,7 +23,7 @@ paths=(
     tools/kits/abi2c.py
     # GlKit (OpenGL ES 3 pour l'app : linux-ports/common/glkit_egl.cpp le refait sur l'EGL du système)
     tools/mesa/armgl/armgl.h
-    src/kits/uikit/include src/kits/uikit/uikit.abi src/kits/uikit/uikit.inc
+    src/kits/uikit/include src/kits/uikit/uikit.abi src/kits/uikit/uikit.inc src/kits/uikit/kit.conf
     src/kits/audiokit/audiokit.abi src/kits/audiokit/audiokit.inc
     src/kits/netkit/netkit.abi src/kits/netkit/netkit.inc
     src/kits/archivekit/archivekit.abi src/kits/archivekit/archivekit.inc

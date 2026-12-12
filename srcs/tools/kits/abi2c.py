@@ -171,7 +171,7 @@ def main_x86_64(abi, outdir, incs, kit, fns):
          "#define %s_KIT_FUNCTIONS %d" % (kit.upper(), len(fns)), ""]
     if rets:
         h += ["/* PC : les valeurs de la derniere fonction a plusieurs valeurs (%s) */" % ", ".join(sorted(rets)),
-              "#if defined(__x86_64__)", "extern __thread long %s__ret[4];" % kit, "#endif", ""]
+              "#define %s_RET_TLS 1" % kit.upper(), "extern __thread long %s__ret[4];" % kit, ""]
     for rank, (name, comment) in enumerate(fns):
         n = arity(comment)
         if name in rets and n > 5:
