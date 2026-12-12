@@ -74,6 +74,13 @@ for pkg in korin-ports-common korin-arabesque korin-koton korin-nesemu korin-gbe
     if [ "$pkg" = korin-desktop ]; then
         # (les en-têtes et .pc ne servent qu'à construire les ports)
         rm -rf "$stage/usr/include" "$stage"/usr/lib/*/pkgconfig "$stage/usr/lib/pkgconfig"
+        # ni ce qu'un autre paquet de Korin installe déjà (les icônes des apps portées) :
+        # dpkg refuserait deux paquets pour un même fichier
+        for other in "$OUT"/*.deb; do
+            dpkg-deb --fsys-tarfile "$other" | tar -t | grep -v '/$'
+        done | sort -u | while read -r f; do
+            if [ -e "$stage/$f" ] && [ ! -d "$stage/$f" ]; then rm -f "$stage/$f"; fi
+        done
     fi
 
     deps=$(ini "$REPO/packages/control.ini" "$pkg" depends)
