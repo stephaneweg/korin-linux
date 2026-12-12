@@ -21,10 +21,19 @@ struct KorinWfIpc {
 KorinWfIpc *
 korin_wfipc_connect (GError **error)
 {
+    /* Un programme lancé par D-Bus ou depuis la Console n'a pas WAYFIRE_SOCKET :
+     * Wayfire 0.9 le met dans /tmp/wayfire-$WAYLAND_DISPLAY.socket. */
+    g_autofree char *guess = NULL;
     const char *path = g_getenv ("WAYFIRE_SOCKET");
     if (!path || !*path) {
-        g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "WAYFIRE_SOCKET n'est pas défini");
-        return NULL;
+        const char *disp = g_getenv ("WAYLAND_DISPLAY");
+        guess = g_strdup_printf ("/tmp/wayfire-%s.socket", disp && *disp ? disp : "wayland-1");
+        if (!g_file_test (guess, G_FILE_TEST_EXISTS)) {
+            g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND,
+                         "WAYFIRE_SOCKET n'est pas défini et %s n'existe pas", guess);
+            return NULL;
+        }
+        path = guess;
     }
     g_autoptr (GSocketClient) client = g_socket_client_new ();
     g_autoptr (GSocketAddress) addr = g_unix_socket_address_new (path);
