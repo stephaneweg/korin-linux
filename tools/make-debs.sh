@@ -1,7 +1,8 @@
 #!/bin/bash
 # Fait les paquets .deb des apps de Korin (arbres de build-ports.sh et build-claudecode.sh) :
 # korin-ports-common, korin-arabesque, korin-koton, les émulateurs (korin-nesemu, -gbemu, -snesemu,
-# -gbaemu, -ndsemu, -n3dsemu, -gcemu, -n64emu), korin-gamelib, korin-claudecode.
+# -gbaemu, -ndsemu, -n3dsemu, -gcemu, -n64emu), korin-gamelib, korin-claudecode, et korin-desktop
+# (le bureau de build-apps.sh : barre, vue d'ensemble, Réglages, thèmes, greffon de Wayfire).
 # Versions : packages/versions.ini ; descriptions et dépendances hors bibliothèques :
 # packages/control.ini ; dépendances des programmes : leurs bibliothèques (ldd dans le
 # devroot, le même Debian que l'image), rattachées à leur paquet par dpkg -S.
@@ -26,6 +27,7 @@ ini() { # ini FICHIER SECTION CLÉ
 tree_of() {
     case "$1" in
         korin-claudecode) echo "$BUILD/claudecode-out" ;;
+        korin-desktop) echo "$BUILD/apps-out" ;;
         *) echo "$BUILD/ports-out/$1" ;;
     esac
 }
@@ -51,7 +53,7 @@ lib_depends() {
     rm -rf "$t"
 }
 
-for pkg in korin-ports-common korin-arabesque korin-koton korin-nesemu korin-gbemu korin-snesemu korin-gbaemu korin-ndsemu korin-n3dsemu korin-gcemu korin-n64emu korin-gamelib korin-claudecode; do
+for pkg in korin-ports-common korin-arabesque korin-koton korin-nesemu korin-gbemu korin-snesemu korin-gbaemu korin-ndsemu korin-n3dsemu korin-gcemu korin-n64emu korin-gamelib korin-claudecode korin-desktop; do
     src=$(tree_of "$pkg")
     [ -d "$src" ] || { echo "$pkg : $src absent (build-ports.sh, build-claudecode.sh)" >&2; exit 1; }
     ver=$(ini "$REPO/packages/versions.ini" pi4 "$pkg")
@@ -69,6 +71,10 @@ for pkg in korin-ports-common korin-arabesque korin-koton korin-nesemu korin-gbe
     mkdir -p "$stage"
     cp -a "$src/." "$stage/"
     chown -R root:root "$stage"
+    if [ "$pkg" = korin-desktop ]; then
+        # (les en-têtes et .pc ne servent qu'à construire les ports)
+        rm -rf "$stage/usr/include" "$stage"/usr/lib/*/pkgconfig "$stage/usr/lib/pkgconfig"
+    fi
 
     deps=$(ini "$REPO/packages/control.ini" "$pkg" depends)
     for d in $(lib_depends "$stage"); do
@@ -81,6 +87,10 @@ for pkg in korin-ports-common korin-arabesque korin-koton korin-nesemu korin-gbe
     size=$(du -sk "$stage" | cut -f1)
 
     mkdir -p "$stage/DEBIAN"
+    # Des bibliothèques partagées : le cache de ldconfig à refaire après l'installation.
+    if find "$stage" -name '*.so*' -path '*/lib/*' ! -path '*/wayfire/*' ! -path '*/applets/*' | grep -q .; then
+        echo "activate-noawait ldconfig" > "$stage/DEBIAN/triggers"
+    fi
     {
         echo "Package: $pkg"
         echo "Version: $ver"
